@@ -501,7 +501,7 @@ const firebaseConfig = {
   messagingSenderId: "227155783201",
   appId: "1:227155783201:web:3794c516d8ec15a7a9bd60"
 };
-const VERSION = '26 nov · parejas';   // ← cambia en cada subida para comprobar que el móvil tiene la última
+const VERSION = '29 nov · buscador';   // ← cambia en cada subida para comprobar que el móvil tiene la última
 const ADMIN_EMAILS = ["marialuzq@gmail.com", "charoj@gmail.com"];  // ← deben coincidir con las reglas
 const NOTIFY_URL = "https://script.google.com/macros/s/AKfycbxk5_HE3P5C9fisqHIRppbbRP8o2Zt6HmB-KS5sK16p-qqIJW3klcqhLFB6LFxEZYg/exec";   // ← URL del Apps Script (aviso-app.gs) para avisos por email (vacío = sin email)
 const EMAIL_DOMINIO = "jugador.matinales-padel.app";
@@ -1449,7 +1449,7 @@ function renderModal(){
   if (!M){ box.classList.add('hidden'); box.innerHTML = ''; box.dataset.k = ''; return; }
   const k = M.t + '|' + (M.p || '') + '|' + (M.v || 0);
   box.classList.remove('hidden');
-  if (box.dataset.k === k) return;     // ya está pintada: no borrar lo que se está escribiendo
+  if (box.dataset.k === k){ if (M.t === 'apuntar') aiLista(); return; }     // ya está pintada: no borrar lo que se está escribiendo
   box.dataset.k = k;
   const j = S.jornadas.find(x => x.id === (M.j || S.admDet));
   let h = '';
@@ -1477,11 +1477,11 @@ function renderModal(){
   } else if (M.t === 'apuntar' && j){
     const ins = activos(j.id);
     const libres = jugadoresActivos().filter(p => !ins.some(i => i.id === p.id) && puedeCirc(p, j.circuitoId));
-    h = `<h2>＋ Apuntar a la americana</h2><p class="muted">${esc(jLabel(j))} · ${ins.length} apuntados</p>
-      <label>Jugador</label><select id="ai-jug"><option value="">— Elige jugador —</option>${libres.map(p => `<option value="${p.id}">${esc(p.nombre)} (${nivel(p.id).toFixed(1)})</option>`).join('')}</select>
-      <label>Pareja fija (opcional)</label><select id="ai-par"><option value="">Sin pareja fija</option>${jugadoresActivos().filter(p => puedeCirc(p, j.circuitoId)).map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}</select>
-      <button class="cta" data-act="adminInscribir">＋ Apuntar</button><button class="btn sec" data-act="cerrarModal">Hecho</button>
-      <p class="muted small" style="margin-top:8px">¿No está en la lista? Añádelo primero en 👥 Jugadores.</p>`;
+    h = `<h2>＋ Apuntar a la americana</h2><p class="muted">${esc(jLabel(j))} · <b id="ai-n">${ins.length}</b> apuntados</p>
+      <input id="ai-q" placeholder="🔍 Escribe el nombre…" autocomplete="off" style="font-size:1.15rem;margin-top:8px">
+      <div id="ai-list" class="card" style="padding:4px 12px;margin:8px 0;max-height:48vh;overflow:auto"></div>
+      <details style="margin:6px 0"><summary style="font-weight:800">👥 Pareja fija (opcional)</summary><p class="muted small">Elígela <b>antes</b> de tocar ＋ en el jugador.</p><select id="ai-par"><option value="">Sin pareja fija</option>${jugadoresActivos().filter(p => puedeCirc(p, j.circuitoId)).map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}</select></details>
+      <button class="cta" data-act="cerrarModal">✓ Hecho</button>`;
   } else if (M.t === 'ins' && j){
     const i = activos(j.id).find(x => x.id === M.p);
     h = `<h2>${esc(nom(M.p))}</h2><p class="muted">nivel ${nivel(M.p).toFixed(1)}${i?.parejaId ? ' · con ' + esc(nom(i.parejaId)) : ''}</p>
@@ -1565,6 +1565,31 @@ function renderModal(){
   if (M.t === 'nueva') finNueva();
   if (M.t === 'jug') fillChecks($('ed-circs'), 'ed-circ', S.players[M.p]?.circuitos || []);
   if (M.t === 'nuevoJug') fillChecks($('nj-circs'), 'nj-circ-chk', []);
+  if (M.t === 'apuntar'){ aiLista(); $('ai-q').addEventListener('input', aiLista); }
+  ['ai-par', 'sust-nuevo', 'ar-jug', 'ver-como', 'ed-unir'].forEach(buscable);
+}
+
+/* ---------- Apuntar jugadores con buscador ---------- */
+function aiLista(){
+  const cont = $('ai-list'), j = S.jornadas.find(x => x.id === S.admJ); if (!cont || !j) return;
+  const ins = activos(j.id), q = normTxt($('ai-q')?.value || '');
+  const libres = jugadoresActivos().filter(p => !ins.some(i => i.id === p.id) && puedeCirc(p, j.circuitoId) && (!q || normTxt(p.nombre).includes(q)));
+  if ($('ai-n')) $('ai-n').textContent = ins.length;
+  const txt = ($('ai-q')?.value || '').trim(), exacto = Object.values(S.players).some(p => normTxt(p.nombre) === q);
+  cont.innerHTML = libres.slice(0, 40).map(p => `<div class="pl2"><div class="nm">${esc(p.nombre)}<small>nivel ${nivel(p.id).toFixed(1)}</small></div><button class="btn sm mint" data-act="aiApuntar" data-p="${p.id}">＋ Apuntar</button></div>`).join('')
+    + (libres.length > 40 ? `<p class="muted center">… escribe más letras para ver el resto</p>` : '')
+    + (!libres.length ? `<p class="empty">${q ? 'No hay nadie con ese nombre' : 'Ya están todos apuntados'}</p>` : '')
+    + (txt.length >= 2 && !exacto ? `<button class="btn peach" data-act="aiNuevo">➕ Crear ficha «${esc(txt)}» y apuntarla</button>` : '');
+}
+// Buscador encima de un desplegable largo: filtra las opciones mientras escribes
+function buscable(id){
+  const sel = $(id); if (!sel || sel.dataset.bus) return; sel.dataset.bus = 1;
+  const inp = document.createElement('input'); inp.placeholder = '🔍 Buscar…'; inp.autocomplete = 'off'; inp.style.marginBottom = '6px';
+  sel.parentNode.insertBefore(inp, sel);
+  const todas = [...sel.options].map(o => ({ v: o.value, t: o.textContent }));
+  inp.addEventListener('input', () => { const q = normTxt(inp.value), act = sel.value;
+    sel.innerHTML = todas.filter((o, k) => k === 0 || !q || normTxt(o.t).includes(q)).map(o => `<option value="${esc(o.v)}">${esc(o.t)}</option>`).join('');
+    if ([...sel.options].some(o => o.value === act)) sel.value = act; else if (q && sel.options.length > 1) sel.selectedIndex = 1; });
 }
 
 /* ---------- HOJA "APUNTAR RESULTADO" ---------- */
@@ -2277,6 +2302,25 @@ const A = {
       S.bajas.filter(x => x.jornadaId === jid).forEach(x => b.delete(doc(db, 'bajas', x.id)));
       b.delete(doc(db, 'jornadas', jid));
       await b.commit(); S.admJ = null; S.admDet = null; S.modal = null; doRender(); toast('Americana borrada');
+    } catch (e){ toast(errMsg(e)); }
+  },
+  async aiApuntar(el){
+    const pid = el.dataset.p, par = $('ai-par')?.value || null;
+    if (par === pid) return toast('La pareja no puede ser la misma persona');
+    el.disabled = true;
+    try { await setDoc(doc(db, 'jornadas', S.admJ, 'inscritos', pid), { parejaId: par, por: 'admin', ts: serverTimestamp() }); toast(nom(pid) + ' apuntado/a ✅');
+      if ($('ai-par')) $('ai-par').value = ''; const q = $('ai-q'); if (q){ q.value = ''; q.focus(); } aiLista(); }
+    catch (e){ el.disabled = false; toast(errMsg(e)); }
+  },
+  async aiNuevo(){
+    const nombre = $('ai-q').value.trim(), j = S.jornadas.find(x => x.id === S.admJ); if (nombre.length < 2) return;
+    if (!confirm(`¿Crear la ficha "${nombre}" y apuntarla?\n(El teléfono lo puedes añadir luego en 👥 Jugadores)`)) return;
+    try {
+      const b = writeBatch(db), ref = doc(collection(db, 'players'));
+      b.set(ref, { nombre, uid: null, estado: 'activo', circuitos: j && circ(j.circuitoId).acceso === 'marcados' ? [j.circuitoId] : [], creado: serverTimestamp() });
+      b.set(doc(db, 'privado', ref.id), { telefono: '', nivel: 2 });
+      b.set(doc(db, 'jornadas', S.admJ, 'inscritos', ref.id), { parejaId: $('ai-par')?.value || null, por: 'admin', ts: serverTimestamp() });
+      await b.commit(); toast(nombre + ' creado/a y apuntado/a ✅'); $('ai-q').value = ''; aiLista();
     } catch (e){ toast(errMsg(e)); }
   },
   async adminInscribir(){
