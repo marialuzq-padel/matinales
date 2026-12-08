@@ -509,7 +509,7 @@ const firebaseConfig = {
   messagingSenderId: "227155783201",
   appId: "1:227155783201:web:3794c516d8ec15a7a9bd60"
 };
-const VERSION = '8 dic · privacidad';   // ← cambia en cada subida para comprobar que el móvil tiene la última
+const VERSION = '8 dic · charo';   // ← cambia en cada subida para comprobar que el móvil tiene la última
 const ADMIN_EMAILS = ["marialuzq@gmail.com", "charoj@gmail.com"];  // ← deben coincidir con las reglas
 const NOTIFY_URL = "https://script.google.com/macros/s/AKfycbxk5_HE3P5C9fisqHIRppbbRP8o2Zt6HmB-KS5sK16p-qqIJW3klcqhLFB6LFxEZYg/exec";   // ← URL del Apps Script (aviso-app.gs) para avisos por email (vacío = sin email)
 const EMAIL_DOMINIO = "jugador.matinales-padel.app";
@@ -819,7 +819,7 @@ async function migrar(){
 }
 
 /* ---------- RENDER ---------- */
-let pendingRender = false;
+let pendingRender = false, privPedida = false;
 const editing = () => { const a = document.activeElement; return a && /INPUT|SELECT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox' && a.closest('.live'); };
 function render(){ if (editing()){ pendingRender = true; return; } pendingRender = false; doRender(); }
 document.addEventListener('focusout', () => { if (pendingRender) setTimeout(() => { if (!editing() && pendingRender) render(); }, 350); });
@@ -841,6 +841,7 @@ function doRender(){
   $('hdr-sub').textContent = S.isAdmin && m ? '👁️ Viendo como ' + m.nombre : S.isAdmin ? '⚙️ Administradora' : m ? '👋 Hola, ' + m.nombre.split(' ')[0] : 'Americanas · Ranking en vivo';
   renderInicio(); renderRanking(); renderAmericana(); renderPerfil();
   if (S.isAdmin) renderAdmin();
+  { const mm = me(); if (mm && !S.isAdmin && S.user && !mm.privAcepta && !privPedida && !S.modal){ privPedida = true; S.modal = { t: 'privAcepta', v: 0 }; } }
   autoHoja(); renderSheet(); renderModal(); checkGanador();
 }
 
@@ -944,7 +945,7 @@ function cardJornada(j, m){
     if (miIdx >= 0){
       const mi = ins[miIdx];
       const enEspera = P.espera.some(x => x.id === m.id), reserva = P.reservas.some(x => x.id === m.id);
-      h += `<div class="alert">${enEspera ? `⏳ Estás en <b>lista de espera</b> (nº ${P.espera.findIndex(x => x.id === m.id) + 1}).` : reserva ? '✅ Estás apuntado/a. Ahora mismo <b>sobras</b> para completar pista: si se apunta alguien más, entras seguro.' : '✅ Estás apuntado/a.'}${mi.parejaId ? ' Con ' + esc(nom(mi.parejaId)) + '.' : ''}</div>`;
+      h += `<div class="alert">${enEspera ? `⏳ Estás <b>en reserva</b> (nº ${P.espera.findIndex(x => x.id === m.id) + 1}).` : reserva ? `✅ Estás apuntado/a. Faltan <b>${P.faltanOtra}</b> para completar tu pista 🎾` : '✅ Estás apuntado/a.'}${mi.parejaId ? ' Con ' + esc(nom(mi.parejaId)) + '.' : ''}</div>`;
       const tarde = horasPara(j) < 24;
       h += `<button class="btn rose" data-act="desapuntarme" data-j="${j.id}">${tarde ? '⏰ No puedo ir (baja de última hora)' : 'Desapuntarme'}</button>`;
       if (!tarde) h += `<p class="muted small" style="margin-top:6px">Si no puedes venir, desapúntate con al menos 24 h de antelación para que Luz pueda buscar sustituto.</p>`;
@@ -1082,8 +1083,8 @@ function renderAmericana(){
       <div>${RES_TXT[r.resultado]}</div></div>`).join('')}</div>`;
   }
   const fila = (i, k, extra) => `<div class="list-item"><div class="row" style="justify-content:flex-start;gap:10px"><span class="num">${k}</span><span class="name">${esc(nom(i.id))}</span></div>${i.parejaId ? `<span class="chip blue">con ${esc(nom(i.parejaId))}</span>` : ''}${extra || ''}</div>`;
-  h += `<div class="card"><h2>Apuntados (${P.total})</h2><div class="counter"><b>${P.pistas}</b> pista${P.pistas === 1 ? '' : 's'} completas${P.sobran ? ` · sobran ${P.sobran}` : ''}${P.espera.length ? ` · ${P.espera.length} en espera` : ''}</div>
-    ${P.dentro.length ? P.dentro.map((i, k) => fila(i, k + 1, P.reservas.some(x => x.id === i.id) ? '<span class="chip peach">sobra</span>' : '')).join('') : '<p class="empty">Nadie apuntado todavía.</p>'}
+  h += `<div class="card"><h2>Apuntados (${P.total})</h2><div class="counter">${P.pistas ? `<b>${P.pistas}</b> pista${P.pistas === 1 ? '' : 's'} completa${P.pistas === 1 ? '' : 's'}` : ''}${P.sobran && !P.lleno ? `${P.pistas ? ' · ' : ''}faltan <b>${P.faltanOtra}</b> para completar la pista ${P.pistas + 1} 🎾` : ''}${P.espera.length ? ` · ⏳ ${P.espera.length} en reserva` : ''}</div>
+    ${P.dentro.length ? P.dentro.map((i, k) => fila(i, k + 1, '')).join('') + P.espera.map((i, k) => fila(i, P.dentro.length + k + 1, '<span class="chip peach">⏳ en reserva</span>')).join('') : '<p class="empty">Nadie apuntado todavía.</p>'}
     ${P.espera.length ? `<h3>⏳ Lista de espera</h3>${P.espera.map((i, k) => fila(i, k + 1)).join('')}` : ''}<button class="btn wa" data-act="waLista" data-j="${j.id}">📲 Compartir lista por WhatsApp</button></div>`;
   $('ame-content').innerHTML = h;
 }
@@ -1337,7 +1338,7 @@ function apuntadosHTML(j){
   if (bj.length) h += `<div class="alarm" style="padding:12px"><b>⚠️ Bajas sin resolver</b>${bj.map(b => `<div class="it"><div class="n" style="font-size:1rem">${esc(nom(b.playerId))} ${b.tardia ? '<span class="tardia">⏰ última hora</span>' : ''}</div><div class="small">${hace(b.ts)}</div>
     <div class="row" style="margin-top:6px"><button class="btn sm rose" data-act="buscarSust" data-j="${j.id}" data-p="${b.playerId}" data-b="${b.id}">🔄 Sustituir</button><button class="btn sm sec" data-act="bajaVista" data-b="${b.id}">✓ Visto</button></div></div>`).join('')}</div>`;
   const fila = (i, k, tag) => `<div class="pl2"><span class="num">${k}</span><div class="nm">${esc(nom(i.id))} ${tag || ''}<small>nivel ${nivel(i.id).toFixed(1)}${i.parejaId ? ' · con ' + esc(nom(i.parejaId)) + (activos(j.id).some(x => x.id === i.parejaId) ? '' : ' (no apuntada)') : ''}${i.por === 'admin' ? ' · apuntado por ti' : ''}</small></div><button class="dots" data-act="modal" data-t="ins" data-p="${i.id}">⋯</button></div>`;
-  h += `<div class="card" style="padding:4px 12px">${P.dentro.length ? P.dentro.map((i, k) => fila(i, k + 1, P.reservas.some(x => x.id === i.id) ? '<span class="chip peach">sobra</span>' : '')).join('') : '<p class="empty">Nadie apuntado todavía.</p>'}</div>`;
+  h += `<div class="card" style="padding:4px 12px">${P.dentro.length ? P.dentro.map((i, k) => fila(i, k + 1, P.reservas.some(x => x.id === i.id) ? '<span class="chip peach">sin pista aún</span>' : '')).join('') : '<p class="empty">Nadie apuntado todavía.</p>'}</div>`;
   if (P.espera.length) h += `<div class="sec-t">⏳ Lista de espera</div><div class="card" style="padding:4px 12px">${P.espera.map((i, k) => fila(i, 'E' + (k + 1))).join('')}</div>`;
   h += `<div class="row"><button class="btn mint" data-act="modal" data-t="apuntar">＋ Apuntar</button><button class="btn wa" data-act="waLista" data-j="${j.id}">📲 Lista</button></div>`;
   return h;
@@ -1628,6 +1629,12 @@ function renderModal(){
       + q('¿Quién los ve?', 'Tu nombre y tus puntos, el resto de jugadores. Tu teléfono, solo Luz y Charo.')
       + q('¿Puedo borrarlos?', 'Sí. Escribe a Luz y puedes ver, corregir o borrar tus datos cuando quieras.')
       + `<button class="btn sec" data-act="cerrarModal">Cerrar</button>`;
+  } else if (M.t === 'privAcepta'){
+    h = `<h2>🔒 Tus datos en la app</h2>
+      <p style="line-height:1.55;margin-top:6px">Tu <b>nombre y tus puntos</b> aparecen en el ranking. Tu <b>teléfono</b> solo lo ven las organizadoras y solo se usa para las Matinales. Nunca se venden ni se usan para publicidad.</p>
+      <details style="margin-top:8px"><summary style="font-weight:900;color:var(--primary)">Leer todo</summary><p style="line-height:1.5;margin-top:6px">Guarda los datos <b>Luz</b>, organizadora de las Matinales de Pádel (Padel Indoor Gavà). Se guardan tu nombre, tu teléfono y tus resultados, para organizar las americanas, el ranking y los premios. Puedes ver, corregir o borrar tus datos cuando quieras escribiendo a <b>marialuzq@gmail.com</b>.</p></details>
+      <label class="checkrow" style="border:none;font-weight:800;margin-top:10px"><input type="checkbox" id="pa-ok"> He leído y acepto cómo se usan mis datos</label>
+      <button class="cta" data-act="aceptarPriv">Continuar</button>`;
   } else if (M.t === 'verComo'){
     h = `<h2>👁️ Ver la app como un jugador</h2><p class="muted">Verás exactamente lo que ve él. Lo que hagas se guarda de verdad a su nombre.</p>
       <select id="ver-como"><option value="">— Elige jugador —</option>${jugadoresActivos().map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}</select>
@@ -2539,6 +2546,12 @@ const A = {
   solBuscar(el){ solBusca[el.dataset.id] = true; renderAAvisos(); setTimeout(() => document.querySelector(`.sol-q[data-id="${el.dataset.id}"]`)?.focus(), 50); },
   async instalar(){ if (!promptInstalar) return; promptInstalar.prompt(); try { await promptInstalar.userChoice; } catch (e){} promptInstalar = null; render(); },
   backup: () => descargarCopia(),
+  async aceptarPriv(){
+    if (!$('pa-ok').checked) return toast('Marca la casilla para continuar');
+    const m = me(); if (!m) return;
+    try { await updateDoc(doc(db, 'players', m.id), { privAcepta: serverTimestamp() }); S.modal = null; doRender(); toast('¡Gracias! ✅'); }
+    catch (e){ console.error(e); S.modal = null; doRender(); toast('No se pudo guardar ahora. Te lo volveremos a preguntar.', 4000); }
+  },
   async toggleTop(el){
     const c = circ(el.dataset.c), ocultar = !c.ocultarTop;
     if (!confirm(ocultar ? '¿Ocultar a los jugadores quién va en el Top 3?\n(Tú lo seguirás viendo todo.)' : '🎉 ¿Desvelar el Top 3? Todos los jugadores verán ya los nombres.')) return;
