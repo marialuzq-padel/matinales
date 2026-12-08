@@ -509,7 +509,7 @@ const firebaseConfig = {
   messagingSenderId: "227155783201",
   appId: "1:227155783201:web:3794c516d8ec15a7a9bd60"
 };
-const VERSION = '8 dic · comparte';   // ← cambia en cada subida para comprobar que el móvil tiene la última
+const VERSION = '8 dic · apúntame';   // ← cambia en cada subida para comprobar que el móvil tiene la última
 const ADMIN_EMAILS = ["marialuzq@gmail.com", "charoj@gmail.com"];  // ← deben coincidir con las reglas
 const NOTIFY_URL = "https://script.google.com/macros/s/AKfycbxk5_HE3P5C9fisqHIRppbbRP8o2Zt6HmB-KS5sK16p-qqIJW3klcqhLFB6LFxEZYg/exec";   // ← URL del Apps Script (aviso-app.gs) para avisos por email (vacío = sin email)
 const EMAIL_DOMINIO = "jugador.matinales-padel.app";
@@ -636,19 +636,26 @@ function msgAnimar(j){
   if (P.lleno) t += `¡Está lleno! Apúntate y entras en reserva por si alguien no puede ⏳\n\n`;
   else if (P.sobran) t += `Faltan *${P.faltanOtra}* para completar la pista ${P.pistas + 1} 🔥\n\n`;
   else t += `Ya somos ${P.total}. ¡Abrimos pista nueva contigo! 🔥\n\n`;
-  return t + `Apúntate aquí 👉 ${APP_URL}`;
+  return t.replace(/\n\n$/, '') + pieApuntarse(j, false);
 }
+// Enlace de WhatsApp a Luz con el mensaje ya escrito: solo hay que pulsar "enviar"
+const TEL_LUZ = '34638004560';
+function linkApuntame(j){
+  const dia = new Date(j.fecha + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `https://wa.me/${TEL_LUZ}?text=` + encodeURIComponent(`Hola Luz, apúntame a las Matinales del ${dia} 🙋`);
+}
+const pieApuntarse = (j, deLuz = true) => `\n\n👉 Apúntate aquí: ${APP_URL}\n🙋 ${deLuz ? '¿Prefieres que te apunte yo? Pulsa aquí y envíame el mensaje:' : '¿Prefieres que te apunte Luz? Pulsa aquí y envíale el mensaje:'}\n${linkApuntame(j)}`;
 function msgLista(j){
   const P = plazasDe(j);
   let t = cabecera(j) + '\n';
   if (j.amistosa) t += '🤝 Amistosa (no cuenta para el ranking)\n';
   if (j.ultima) t += '🏁 *¡Última americana del ranking!*\n';
-  if (!P.total) return t + '\n📣 ¡Inscripciones abiertas! Sé el primero en apuntarte 🙋\n\n👉 Apúntate aquí: ' + APP_URL + '\n¿No te apañas con la app? Escríbeme y te apunto yo 😉 — Luz';
+  if (!P.total) return t + '\n📣 ¡Inscripciones abiertas! Sé el primero en apuntarte 🙋' + pieApuntarse(j);
   t += `\n👥 *${P.total} apuntados* → ${P.pistas} pista${P.pistas === 1 ? '' : 's'}`;
   t += P.lleno ? ' · ✅ ¡Completo!' : P.faltanMin ? ` · 🙏 faltan ${P.faltanMin} para el mínimo` : ` · 🔥 ¡faltan ${P.faltanOtra} para la ${P.pistas + 1}ª pista!`;
   t += '\n' + P.dentro.map((i, k) => `${k + 1}. ${nom(i.id)}${i.parejaId ? ' (con ' + nom(i.parejaId) + ')' : ''}`).join('\n');
   if (P.espera.length) t += '\n\n⏳ En espera:\n' + P.espera.map((i, k) => `${k + 1}. ${nom(i.id)}`).join('\n');
-  return t + '\n\n👉 Apúntate aquí: ' + APP_URL + '\n¿No te apañas con la app? Escríbeme y te apunto yo 😉 — Luz';
+  return t + pieApuntarse(j);
 }
 function msgPistas(j){
   let t = cabecera(j) + '\n\n🎾 *PISTAS Y PAREJAS*\n';
