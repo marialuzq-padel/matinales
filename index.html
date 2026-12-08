@@ -509,7 +509,7 @@ const firebaseConfig = {
   messagingSenderId: "227155783201",
   appId: "1:227155783201:web:3794c516d8ec15a7a9bd60"
 };
-const VERSION = '8 dic · avisar amigos';   // ← cambia en cada subida para comprobar que el móvil tiene la última
+const VERSION = '8 dic · comparte';   // ← cambia en cada subida para comprobar que el móvil tiene la última
 const ADMIN_EMAILS = ["marialuzq@gmail.com", "charoj@gmail.com"];  // ← deben coincidir con las reglas
 const NOTIFY_URL = "https://script.google.com/macros/s/AKfycbxk5_HE3P5C9fisqHIRppbbRP8o2Zt6HmB-KS5sK16p-qqIJW3klcqhLFB6LFxEZYg/exec";   // ← URL del Apps Script (aviso-app.gs) para avisos por email (vacío = sin email)
 const EMAIL_DOMINIO = "jugador.matinales-padel.app";
@@ -643,12 +643,12 @@ function msgLista(j){
   let t = cabecera(j) + '\n';
   if (j.amistosa) t += '🤝 Amistosa (no cuenta para el ranking)\n';
   if (j.ultima) t += '🏁 *¡Última americana del ranking!*\n';
-  if (!P.total) return t + '\n📣 ¡Inscripciones abiertas! Sé el primero en apuntarte 🙋\n\n👉 Apúntate aquí: ' + APP_URL + '\n(o dímelo por aquí y te apunto)';
+  if (!P.total) return t + '\n📣 ¡Inscripciones abiertas! Sé el primero en apuntarte 🙋\n\n👉 Apúntate aquí: ' + APP_URL + '\n¿No te apañas con la app? Escríbeme y te apunto yo 😉 — Luz';
   t += `\n👥 *${P.total} apuntados* → ${P.pistas} pista${P.pistas === 1 ? '' : 's'}`;
   t += P.lleno ? ' · ✅ ¡Completo!' : P.faltanMin ? ` · 🙏 faltan ${P.faltanMin} para el mínimo` : ` · 🔥 ¡faltan ${P.faltanOtra} para la ${P.pistas + 1}ª pista!`;
   t += '\n' + P.dentro.map((i, k) => `${k + 1}. ${nom(i.id)}${i.parejaId ? ' (con ' + nom(i.parejaId) + ')' : ''}`).join('\n');
   if (P.espera.length) t += '\n\n⏳ En espera:\n' + P.espera.map((i, k) => `${k + 1}. ${nom(i.id)}`).join('\n');
-  return t + '\n\n👉 Apúntate aquí: ' + APP_URL + '\n(o dímelo por aquí y te apunto)';
+  return t + '\n\n👉 Apúntate aquí: ' + APP_URL + '\n¿No te apañas con la app? Escríbeme y te apunto yo 😉 — Luz';
 }
 function msgPistas(j){
   let t = cabecera(j) + '\n\n🎾 *PISTAS Y PAREJAS*\n';
@@ -984,7 +984,7 @@ function cardJornada(j, m){
     h += `<button class="cta" data-act="abrirLista" data-j="${j.id}">🏁 APUNTAR RESULTADO DEL ÚLTIMO PARTIDO</button><span class="plazo">${plazoTxt(j)}</span>`;
   if (esHoy(j) && Date.now() < finMs(j) + 3600000)
     h += `<button class="btn" style="background:#0f172a;color:#a3e635;font-size:1.05rem" data-act="abrirCrono" data-j="${j.id}">⏱ CRONÓMETRO · cambios cada ${minRonda(j)}′</button>`;
-  h += `<div class="row"><button class="btn sec" data-act="verAmericana" data-j="${j.id}">Ver apuntados y pistas</button>${verTodo() ? `<button class="btn wa" data-act="waLista" data-j="${j.id}">📲 Compartir</button>` : j.estado === 'abierta' ? `<button class="btn wa" data-act="waAnimar" data-j="${j.id}">📲 Avisar a amigos</button>` : ''}</div></div>`;
+  h += `<div class="row"><button class="btn sec" data-act="verAmericana" data-j="${j.id}">Ver apuntados y pistas</button>${verTodo() ? `<button class="btn wa" data-act="waLista" data-j="${j.id}">📲 Compartir</button>` : j.estado === 'abierta' ? `<button class="btn wa" data-act="waAnimar" data-j="${j.id}">📲 Comparte con tus amigos</button>` : ''}</div></div>`;
   return h;
 }
 
@@ -1093,7 +1093,7 @@ function renderAmericana(){
   const fila = (i, k, extra) => `<div class="list-item"><div class="row" style="justify-content:flex-start;gap:10px"><span class="num">${k}</span><span class="name">${esc(nom(i.id))}</span></div>${i.parejaId ? `<span class="chip blue">con ${esc(nom(i.parejaId))}</span>` : ''}${extra || ''}</div>`;
   h += `<div class="card"><h2>Apuntados (${P.total})</h2><div class="counter">${P.pistas ? `<b>${P.pistas}</b> pista${P.pistas === 1 ? '' : 's'} completa${P.pistas === 1 ? '' : 's'}` : ''}${P.sobran && !P.lleno ? `${P.pistas ? ' · ' : ''}faltan <b>${P.faltanOtra}</b> para completar la pista ${P.pistas + 1} 🎾` : ''}${P.espera.length ? ` · ⏳ ${P.espera.length} en reserva` : ''}</div>
     ${P.dentro.length ? P.dentro.map((i, k) => fila(i, k + 1, '')).join('') : '<p class="empty">Nadie apuntado todavía.</p>'}
-    ${P.espera.length ? `<h3>⏳ En reserva</h3>${P.espera.map((i, k) => fila(i, k + 1)).join('')}` : ''}${verTodo() ? `<button class="btn wa" data-act="waLista" data-j="${j.id}">📲 Compartir lista por WhatsApp</button>` : j.estado === 'abierta' ? `<button class="btn wa" data-act="waAnimar" data-j="${j.id}">📲 Avisar a amigos para que se apunten</button>` : ''}</div>`;
+    ${P.espera.length ? `<h3>⏳ En reserva</h3>${P.espera.map((i, k) => fila(i, k + 1)).join('')}` : ''}${verTodo() ? `<button class="btn wa" data-act="waLista" data-j="${j.id}">📲 Compartir lista por WhatsApp</button>` : j.estado === 'abierta' ? `<button class="btn wa" data-act="waAnimar" data-j="${j.id}">📲 Comparte con tus amigos</button>` : ''}</div>`;
   $('ame-content').innerHTML = h;
 }
 
