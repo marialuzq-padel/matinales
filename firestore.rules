@@ -1,0 +1,123 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email in ['marialuzq@gmail.com', 'charoj@gmail.com'];
+    }
+    function signedIn() { return request.auth != null; }
+    function playerDoc(pid) {
+      return get(/databases/$(database)/documents/players/$(pid)).data;
+    }
+    function ownsPlayer(pid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/players/$(pid))
+        && playerDoc(pid).uid == request.auth.uid;
+    }
+    function jornada(jid) {
+      return get(/databases/$(database)/documents/jornadas/$(jid)).data;
+    }
+    // Circuitos "solo marcados" (p. ej. Only Girls): solo pueden apuntarse las jugadoras marcadas
+    function puedeApuntarse(jid, pid) {
+      let j = jornada(jid);
+      return j.get('acceso', 'todos') != 'marcados'
+        || j.get('circuitoId', '') in playerDoc(pid).get('circuitos', []);
+    }
+
+    // Nombres de jugadores: los ve todo el mundo (para el ranking)
+    match /players/{pid} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Teléfono y nivel: solo administradoras
+    match /privado/{pid} {
+      allow read, write: if isAdmin();
+    }
+
+    // Solicitudes de alta
+    match /solicitudes/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nombre', 'telefono', 'priv', 'ts']);
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // Circuitos (Matinales, Only Girls…)
+    match /circuitos/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // (versión anterior; ya no se usa)
+    match /temporadas/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /jornadas/{jid} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      // Inscripciones: el jugador solo se apunta a sí mismo mientras está abierta
+      match /inscritos/{pid} {
+        allow read: if true;
+        allow create, update: if isAdmin() || (
+          ownsPlayer(pid)
+          && jornada(jid).estado == 'abierta'
+          && request.resource.data.por == 'jugador'
+          && request.resource.data.keys().hasOnly(['parejaId', 'por', 'ts'])
+          && puedeApuntarse(jid, pid));
+        allow delete: if isAdmin() || (ownsPlayer(pid) && jornada(jid).estado != 'cerrada');
+      }
+    }
+
+    // Bajas: las crea el propio jugador al desapuntarse; solo las ven las administradoras
+    match /bajas/{id} {
+      allow create: if isAdmin() || ownsPlayer(request.resource.data.playerId)
+        && request.resource.data.keys().hasOnly(['playerId', 'jornadaId', 'tardia', 'ts', 'visto'])
+        && request.resource.data.visto == false
+        && request.resource.data.ts == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Aviso "¡Te ha tocado!": el móvil del ganador confirma que lo ha mostrado
+    match /avisos/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['jid', 'k', 'pid', 'ts'])
+        && request.resource.data.ts == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // "No es así": un jugador avisa de que el resultado que apuntó su pareja no es correcto (una vez por jugador)
+    match /conflictos/{id} {
+      allow create: if id == request.resource.data.jid + '_' + request.resource.data.pid
+        && request.resource.data.keys().hasOnly(['jid', 'pid', 'con', 'dice', 'ts'])
+        && request.resource.data.dice in ['ganado', 'perdido']
+        && request.resource.data.ts == request.time
+        && exists(/databases/$(database)/documents/jornadas/$(request.resource.data.jid)/inscritos/$(request.resource.data.pid))
+        && jornada(request.resource.data.jid).estado != 'cerrada';
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Resultados del último partido: cualquiera de los apuntados puede enviar el SUYO desde la lista
+    // (sin registrarse), una sola vez, queda pendiente y con la hora del servidor. Luz los valida.
+    function listaAbierta(j) {
+      return j.estado == 'resultados'
+        || (j.estado != 'cerrada' && request.time.toMillis() >= j.get('finMs', 9999999999999) - 600000);
+    }
+    match /resultados/{rid} {
+      allow read: if true;
+      allow create: if isAdmin() || (
+        rid == request.resource.data.jornadaId + '_' + request.resource.data.playerId
+        && exists(/databases/$(database)/documents/jornadas/$(request.resource.data.jornadaId)/inscritos/$(request.resource.data.playerId))
+        && request.resource.data.keys().hasOnly(['jornadaId', 'temporadaId', 'playerId', 'resultado', 'estado', 'por', 'de', 'ts'])
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.por in ['jugador', 'lista', 'pareja']
+        && request.resource.data.resultado in ['ganado', 'perdido']
+        && request.resource.data.ts == request.time
+        && listaAbierta(jornada(request.resource.data.jornadaId))
+        && request.resource.data.temporadaId == jornada(request.resource.data.jornadaId).temporadaId);
+      allow update, delete: if isAdmin();
+    }
+  }
+}

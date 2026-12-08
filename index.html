@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#2f4f8a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Matinales">
 <title>Matinales de Pádel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
@@ -307,6 +312,9 @@ details.more summary{font-weight:800;color:var(--primary);cursor:pointer}
           <div><label>Elige un PIN</label><input id="rg-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4 cifras"></div>
           <div><label>Repite el PIN</label><input id="rg-pin2" type="password" inputmode="numeric" maxlength="4" placeholder="4 cifras"></div>
         </div>
+        <div style="background:#eef3fb;border-left:5px solid var(--primary);border-radius:12px;padding:12px;margin-top:12px;line-height:1.5">🔒 <b>Tus datos:</b> tu <b>nombre y tus puntos</b> aparecerán en el ranking. Tu <b>teléfono</b> solo lo ven las organizadoras y solo se usa para las Matinales. <span data-act="modal" data-t="priv" style="color:var(--primary);font-weight:900;text-decoration:underline;cursor:pointer">Más información</span></div>
+        <label class="checkrow" style="border:none;font-weight:800;margin-top:6px"><input type="checkbox" id="rg-priv"> He leído y acepto cómo se usan mis datos</label>
+        <p id="rg-priv-err" class="hidden" style="color:var(--rose-strong);font-weight:800">Marca la casilla para poder darte de alta</p>
         <button class="btn mint" data-act="registro">Solicitar alta</button>
         <p class="muted small" style="margin-top:8px">Luz revisará tu alta antes de que puedas apuntarte.</p>
       </div>
@@ -489,7 +497,7 @@ if (typeof module !== 'undefined') module.exports = { PTS, tsMs, periodo, calcRa
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp, writeBatch, Timestamp }
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp, writeBatch, Timestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ---------- CONFIGURACIÓN ---------- */
@@ -501,7 +509,7 @@ const firebaseConfig = {
   messagingSenderId: "227155783201",
   appId: "1:227155783201:web:3794c516d8ec15a7a9bd60"
 };
-const VERSION = '29 nov · buscador';   // ← cambia en cada subida para comprobar que el móvil tiene la última
+const VERSION = '8 dic · privacidad';   // ← cambia en cada subida para comprobar que el móvil tiene la última
 const ADMIN_EMAILS = ["marialuzq@gmail.com", "charoj@gmail.com"];  // ← deben coincidir con las reglas
 const NOTIFY_URL = "https://script.google.com/macros/s/AKfycbxk5_HE3P5C9fisqHIRppbbRP8o2Zt6HmB-KS5sK16p-qqIJW3klcqhLFB6LFxEZYg/exec";   // ← URL del Apps Script (aviso-app.gs) para avisos por email (vacío = sin email)
 const EMAIL_DOMINIO = "jugador.matinales-padel.app";
@@ -516,7 +524,9 @@ const DURS = { '2m': 'Cada 2 meses', '3m': 'Cada 3 meses', curso: 'Curso (sept�
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+let db;   // caché en el móvil: al volver a abrir la app solo descarga lo que ha cambiado
+try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+catch (e){ db = getFirestore(app); }
 
 /* ---------- ESTADO ---------- */
 const S = {
@@ -701,7 +711,7 @@ function msgResultadosDia(j){
   let t = `${cabecera(j)}\n\n🏁 *¡Gracias a los ${rs.length} que vinisteis!*`;
   if (j.campeones?.length) t += `\n🏆 *Campeones de la pista 1:* ${j.campeones.map(nom).join(' y ')}`;
   if (j.sorteo?.length) t += `\n\n🎁 *Sorteo*\n` + j.sorteo.map((x, k) => `🎉 ${nom(x.pid)}${x.premio ? ' — ' + x.premio : ''}`).join('\n');
-  if (j.temporadaId){ const top = calcRanking(S.resultados, S.jornadas, j.temporadaId).porPuntos.slice(0, 3); if (top.length) t += `\n\n🏆 *Top 3 ${j.temporadaNombre}*\n` + top.map(x => `${['🥇', '🥈', '🥉'][x.pos - 1]} ${nom(x.pid)} — ${x.pts} pts`).join('\n'); }
+  if (j.temporadaId){ const top = calcRanking(S.resultados, S.jornadas, j.temporadaId).porPuntos.slice(0, 3); if (top.length) t += `\n\n🏆 *Top 3 ${j.temporadaNombre}*\n` + top.map(x => `${['🥇', '🥈', '🥉'][x.pos - 1]} ${nomTop(x.pid, j.temporadaId, true)} — ${topOculto(j.circuitoId) ? '❓' : x.pts + ' pts'}`).join('\n'); }
   return t + '\n\n👉 Ranking: ' + APP_URL;
 }
 function msgRanking(cid, tid, modo){
@@ -709,7 +719,7 @@ function msgRanking(cid, tid, modo){
   const lista = modo === 'puntos' ? rk.porPuntos : rk.porAsistencia;
   const tn = nombreRank(cid, tid);
   let t = `${modo === 'asistencia' ? '🏅' : '🏆'} *RANKING ${c.nombre.toUpperCase()}${modo === 'asistencia' ? ' · CONSTANCIA' : ''}* · ${tn}\n\n`;
-  t += lista.slice(0, 5).map(s => { const pos = modo === 'puntos' ? s.pos : s.posA; return `${pos <= 3 ? ['🥇', '🥈', '🥉'][pos - 1] : pos + '.'} ${nom(s.pid)} — ${modo === 'puntos' ? s.pts + ' pts' : s.asist + ' americana' + (s.asist === 1 ? '' : 's')}`; }).join('\n');
+  t += lista.slice(0, 5).map(s => { const pos = modo === 'puntos' ? s.pos : s.posA; return `${pos <= 3 ? ['🥇', '🥈', '🥉'][pos - 1] : pos + '.'} ${pos <= 3 && topOculto(cid) ? '❓ (secreto)' : nom(s.pid)} — ${pos <= 3 && topOculto(cid) ? '❓' : modo === 'puntos' ? s.pts + ' pts' : s.asist + ' americana' + (s.asist === 1 ? '' : 's')}`; }).join('\n');
   const ult = jornadasOrd().find(j => j.ultima && j.estado !== 'cerrada' && j.temporadaId === tid);
   if (ult) t += `\n\n🏁 La americana del *${fmtFecha(ult, false)}* es la ÚLTIMA de la temporada. Una victoria da ${PTS.ganado} puntos: ¡todo puede cambiar! 🔥`;
   if (lista.length > 5) t += `\n… y ${lista.length - 5} más`;
@@ -883,11 +893,11 @@ function renderInicio(){
     b += `<div class="banner"><b>🏁 ¡Última americana del ranking ${esc(circ(j.circuitoId).nombre)}!</b>${esc(fmtFecha(j))}. Los puntos de ese día cierran la temporada <i>${esc(j.temporadaNombre)}</i>.`;
     if (m){
       const at = aTiro(rk.porPuntos, m.id);
-      if (at.arriba.length) b += `<div style="margin-top:8px">🔥 Puedes alcanzar a: ${at.arriba.map(x => `<b style="display:inline">${esc(nom(x.pid))}</b> (${x.dif ? 'a ' + x.dif + ' pts' : 'empatados'})`).join(', ')}</div>`;
-      if (at.abajo.length) b += `<div style="margin-top:6px">👀 Te pueden pasar: ${at.abajo.slice(0, 4).map(x => `${esc(nom(x.pid))} (a ${x.dif})`).join(', ')}</div>`;
+      if (at.arriba.length) b += `<div style="margin-top:8px">🔥 Puedes alcanzar a: ${at.arriba.map(x => `<b style="display:inline">${esc(nomTop(x.pid, j.temporadaId))}</b> (${x.dif ? 'a ' + x.dif + ' pts' : 'empatados'})`).join(', ')}</div>`;
+      if (at.abajo.length) b += `<div style="margin-top:6px">👀 Te pueden pasar: ${at.abajo.slice(0, 4).map(x => `${esc(nomTop(x.pid, j.temporadaId))} (a ${x.dif})`).join(', ')}</div>`;
     } else {
       const duelos = [];
-      rk.porPuntos.slice(0, 6).forEach((s, i, a) => { if (i && s.distAnterior <= MAX_PTS_JORNADA) duelos.push(`${esc(nom(a[i - 1].pid))} vs ${esc(nom(s.pid))} (${s.distAnterior} pts)`); });
+      rk.porPuntos.slice(0, 6).forEach((s, i, a) => { if (i && s.distAnterior <= MAX_PTS_JORNADA) duelos.push(`${esc(nomTop(a[i - 1].pid, j.temporadaId))} vs ${esc(nomTop(s.pid, j.temporadaId))} (${s.distAnterior} pts)`); });
       if (duelos.length) b += `<div style="margin-top:8px">🔥 Duelos ajustados: ${duelos.join(' · ')}</div>`;
     }
     b += `</div>`;
@@ -969,12 +979,23 @@ function cardJornada(j, m){
   return h;
 }
 
+/* ----- Top 3 secreto: los jugadores no ven quién va arriba hasta que Luz lo desvela ----- */
+const verTodo = () => S.isAdmin && !S.asPid;
+const cidDeTid = tid => (tid && String(tid).split('_')[0]) || S.rankCirc;
+const topOculto = cid => !!circ(cid)?.ocultarTop;
+const SECRETO = '<b style="color:var(--peach-strong)">❓ Secreto</b> <span style="filter:blur(6px)">Xxxxx Xxxx</span>';
+function top3Ids(tid){ if (!tid) return new Set(); const rk = calcRanking(S.resultados, S.jornadas, tid); return new Set([...rk.porPuntos.slice(0, 3), ...rk.porAsistencia.slice(0, 3)].map(x => x.pid)); }
+// Nombre para textos (banners, WhatsApp): "❓" si es del Top 3 y está oculto
+function nomTop(pid, tid, conAdmin){ return topOculto(cidDeTid(tid)) && (conAdmin || !verTodo()) && top3Ids(tid).has(pid) ? '❓' : nom(pid); }
+
 function rankRow(s, modo, m, tid){
   const pos = modo === 'puntos' ? s.pos : s.posA;
+  const oculto = pos <= 3 && !verTodo() && topOculto(cidDeTid(tid));
+  if (oculto) return `<div class="rank-row p${pos}"><div class="pos">${['🥇', '🥈', '🥉'][pos - 1]}</div><div class="who"><div class="n">${SECRETO}</div><div class="muted small">Se desvela en la entrega de premios 🎁</div></div><div class="pts">❓</div></div>`;
   const cls = (pos <= 3 ? ' p' + pos : '') + (m && m.id === s.pid ? ' me' : '');
   const conPuntos = modo === 'puntos';
   let sub = conPuntos ? `${s.asist} asist. · ${s.gan}G ${s.per}P` : `${s.asist} americana${s.asist === 1 ? '' : 's'}`;
-  if (!conPuntos && s.pos <= 3 && circ(S.rankCirc)?.tipoRanking === 'puntos') sub += ` · <span class="chip peach">🏆 ${s.pos}º en puntos</span>`;
+  if (!conPuntos && s.pos <= 3 && circ(S.rankCirc)?.tipoRanking === 'puntos' && (verTodo() || !topOculto(cidDeTid(tid)))) sub += ` · <span class="chip peach">🏆 ${s.pos}º en puntos</span>`;
   const ult = S.jornadas.some(j => j.ultima && j.estado !== 'cerrada' && j.temporadaId === tid);
   if (conPuntos && s.empateGanado) sub += ' · <span class="chip lav">desempate: envió antes</span>';
   if (conPuntos && ult && s.distAnterior != null && s.distAnterior <= MAX_PTS_JORNADA) sub += ` · <span class="chip peach">a ${s.distAnterior} del anterior</span>`;
@@ -1017,7 +1038,11 @@ function renderRanking(){
   $('rank-info').innerHTML = (acum ? '<b>📊 Suma de todos los bimestres del curso.</b> ' : '') + (modo === 'puntos'
     ? 'Asistir +5 · Último partido ganado +2 / perdido +1. Empate: gana quien envió antes su resultado.'
     : '<b>🎁 Premio a la constancia:</b> solo cuentan los domingos que has venido. Gane o pierda, quien más viene, más arriba.' + (soloAsist ? '' : ' <span class="chip peach">🏆 = también en el Top 3 de puntos</span>')) +
-    (pend ? ` <span class="chip lav">${pend} resultado(s) pendientes de validar</span>` : '');
+    (pend ? ` <span class="chip lav">${pend} resultado(s) pendientes de validar</span>` : '')
+    + (!verTodo() && topOculto(c.id) ? '<div style="background:var(--peach);color:var(--peach-strong);border-radius:12px;padding:8px 10px;margin-top:8px;font-weight:800">🙈 El Top 3 es secreto hasta la entrega de premios 🎁</div>' : '')
+    + (verTodo() ? (topOculto(c.id)
+      ? `<div style="background:var(--peach);border-radius:14px;padding:10px 12px;margin-top:8px"><b style="color:var(--peach-strong)">🙈 Los jugadores NO ven quién va en el Top 3</b> (tú sí).<button class="btn mint" data-act="toggleTop" data-c="${c.id}">🎉 Desvelar el Top 3</button></div>`
+      : `<button class="btn sec" style="margin-top:8px" data-act="toggleTop" data-c="${c.id}">🙈 Ocultar el Top 3 a los jugadores</button>`) : '');
   $('rank-list').innerHTML = lista.length ? lista.map(s => rankRow(s, modo, me(), acum ? null : S.rankTemp)).join('') + `<button class="btn wa" data-act="waRanking" data-m="${modo}">📲 Compartir ranking por WhatsApp</button>` : '<p class="empty">Aún no hay resultados validados.</p>';
 }
 
@@ -1099,6 +1124,19 @@ function renderPerfil(){
   $('perfil-live').innerHTML = h;
 }
 
+/* ----- Tener la app en la pantalla de inicio ----- */
+let promptInstalar = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; render(); });
+const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function cardInstalar(){
+  if (instalada()) return '';
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return `<div class="card"><h2>📲 Tenla como una app</h2>${promptInstalar ? '<button class="btn mint" data-act="instalar">📲 Instalar Matinales en el móvil</button>'
+    : ios ? '<p style="font-weight:700;line-height:1.5">En Safari: pulsa <b>Compartir</b> (el cuadrado con la flecha ⬆) y luego <b>"Añadir a pantalla de inicio"</b>.</p>'
+    : '<p style="font-weight:700;line-height:1.5">En Chrome: pulsa los <b>tres puntos ⋮</b> de arriba y luego <b>"Añadir a pantalla de inicio"</b> o <b>"Instalar app"</b>.</p>'}
+    <p class="muted small">Así la abres con un toque, como cualquier otra app.</p></div>`;
+}
+
 function perfilJugador(m){
   const mis = S.resultados.filter(r => r.playerId === m.id && r.estado === 'aprobado');
   const gan = mis.filter(r => r.resultado === 'ganado').length, per = mis.filter(r => r.resultado === 'perdido').length;
@@ -1108,16 +1146,17 @@ function perfilJugador(m){
     const t = tempActual(c.id); if (!t) return;
     const s = calcRanking(S.resultados, S.jornadas, t.id)[c.tipoRanking === 'puntos' ? 'porPuntos' : 'porAsistencia'].find(x => x.pid === m.id);
     h += `<h3>${esc(c.emoji || '')} ${esc(c.nombre)} · ${esc(t.nombre)}</h3><div class="stats">
-      <div class="stat"><div class="v">${s ? (c.tipoRanking === 'puntos' ? s.pos : s.posA) + 'º' : '—'}</div><div class="l">Posición</div></div>
-      ${c.tipoRanking === 'puntos' ? `<div class="stat"><div class="v">${s ? s.pts : 0}</div><div class="l">Puntos</div></div>` : ''}
+      ${(() => { const sec = s && !verTodo() && topOculto(c.id) && (c.tipoRanking === 'puntos' ? s.pos : s.posA) <= 3;
+        return `<div class="stat"><div class="v">${sec ? '🎁' : s ? (c.tipoRanking === 'puntos' ? s.pos : s.posA) + 'º' : '—'}</div><div class="l">${sec ? 'Secreto' : 'Posición'}</div></div>`
+        + (c.tipoRanking === 'puntos' ? `<div class="stat"><div class="v">${sec ? '❓' : s ? s.pts : 0}</div><div class="l">Puntos</div></div>` : ''); })()}
       <div class="stat"><div class="v">${s ? s.asist : 0}</div><div class="l">Asistencias</div></div></div>`;
   });
   h += `<h3>Histórico total</h3><div class="stats"><div class="stat"><div class="v">${mis.length}</div><div class="l">Americanas</div></div><div class="stat"><div class="v">${gan}/${per}</div><div class="l">Ganados/Perdidos</div></div><div class="stat"><div class="v">${gan + per ? Math.round(gan * 100 / (gan + per)) : 0}%</div><div class="l">Victorias</div></div></div></div>`;
   const jById = Object.fromEntries(S.jornadas.map(j => [j.id, j]));
   const hist = S.resultados.filter(r => r.playerId === m.id && jById[r.jornadaId]).sort((a, b) => jornadaKey(jById[b.jornadaId]).localeCompare(jornadaKey(jById[a.jornadaId]))).slice(0, 12);
-  h += `<div class="card"><h2>Mis americanas</h2>${hist.length ? hist.map(r => `<div class="list-item"><span>${esc(jLabel(jById[r.jornadaId]))}</span><span>${RES_TXT[r.resultado]} ${r.estado === 'aprobado' ? (cuentaParaRanking(jById[r.jornadaId]) ? `<span class="chip mint">+${PTS[r.resultado]}</span>` : '<span class="chip mint">✓</span>') : '<span class="chip lav">⏳</span>'}</span></div>`).join('') : '<p class="empty">Todavía no has jugado ninguna.</p>'}
+  h += `<div class="card"><h2>Mis americanas</h2>${hist.length ? hist.map(r => `<div class="list-item"><span>${esc(jLabel(jById[r.jornadaId]))}</span><span>${RES_TXT[r.resultado]} ${r.estado === 'aprobado' ? (cuentaParaRanking(jById[r.jornadaId]) ? (!verTodo() && topOculto(jById[r.jornadaId].circuitoId) ? '' : `<span class="chip mint">+${PTS[r.resultado]}</span>`) : '<span class="chip mint">✓</span>') : '<span class="chip lav">⏳</span>'}</span></div>`).join('') : '<p class="empty">Todavía no has jugado ninguna.</p>'}
     ${S.isAdmin ? '' : '<button class="btn sec" data-act="logout">Cerrar sesión</button>'}</div>`;
-  return h;
+  return h + cardInstalar() + `<button class="mi" data-act="modal" data-t="priv"><i>🔒</i><span>Privacidad y mis datos<small>Qué se guarda y cómo pedir que se borre</small></span>›</button>`;
 }
 
 /* ===================== PANEL ADMINISTRADORA ===================== */
@@ -1181,21 +1220,7 @@ function renderAAvisos(){
         <div class="muted">Se desapuntó de ${j ? esc(jLabel(j)) : 'una americana'} · ${hace(b.ts)}</div>${b.tardia ? '<span class="tardia">⏰ BAJA DE ÚLTIMA HORA</span>' : ''}
         <div class="row" style="margin-top:4px"><button class="btn rose" data-act="buscarSust" data-j="${b.jornadaId}" data-p="${b.playerId}" data-b="${b.id}">🔄 Sustituir</button><button class="btn sec" data-act="bajaVista" data-b="${b.id}">✓ Visto</button></div></div>`; }).join('');
   }
-  if (S.solicitudes.length){
-    h += `<div class="sec-t">👋 Altas pendientes (${S.solicitudes.length})</div>` + S.solicitudes.map(s => {
-      const tel = soloDig(s.telefono);
-      const porTel = tel ? jugadoresActivos().find(p => telDe(p.id) === tel) : null;
-      const sug = porTel ? [] : parecidos(s.nombre).filter(p => !p.uid);
-      const opciones = jugadoresActivos().filter(p => !p.uid || (porTel && p.id === porTel.id));
-      let aviso = '';
-      if (porTel) aviso = `<div class="match">📱 Es <u>${esc(porTel.nombre)}</u>, de tu lista (mismo teléfono).${porTel.uid ? ' Ya tenía cuenta: la nueva sustituye a la antigua.' : ''}</div>`;
-      else if (sug.length) aviso = `<div class="warn">🤔 ¿Puede ser ${sug.map(p => `<u>${esc(p.nombre)}</u>`).join(' o ')}?</div>`;
-      return `<div class="card"><div class="name" style="font-size:1.1rem">${esc(s.nombre)}</div><div class="muted">📱 ${esc(s.telefono)}</div>${aviso}
-        <label>¿Ya lo tenías en la lista?</label><select id="sol-merge-${s.id}"><option value="">No, es nuevo</option>${opciones.map(p => `<option value="${p.id}"${porTel && p.id === porTel.id ? ' selected' : ''}>Sí: ${esc(p.nombre)}</option>`).join('')}</select>
-        ${porTel ? '' : `<label>Nivel</label><input id="sol-niv-${s.id}" type="number" step="0.1" value="2.0">`}
-        <div class="row"><button class="btn mint" data-act="aprobarSol" data-id="${s.id}">✓ Aprobar</button><button class="btn rose" data-act="rechazarSol" data-id="${s.id}">Rechazar</button></div></div>`;
-    }).join('');
-  }
+  if (S.solicitudes.length) h += `<div class="sec-t">👋 Altas pendientes (${S.solicitudes.length})</div>` + S.solicitudes.map(cardSolicitud).join('');
   const ks = Object.keys(pj);
   if (ks.length){
     h += `<div class="sec-t">✅ Resultados por validar</div>` + ks.map(jid => { const j = S.jornadas.find(x => x.id === jid); if (!j) return '';
@@ -1373,6 +1398,45 @@ function parecidos(nombre){
   if (!w.length) return [];
   return jugadoresActivos().filter(p => { const pw = normTxt(p.nombre).split(' '); return pw[0] === w[0] || w.filter(x => pw.includes(x)).length >= 2; });
 }
+/* ----- Aprobar altas: una sola pregunta, cada respuesta es un botón que ya aprueba ----- */
+function statsFicha(pid){
+  const rs = S.resultados.filter(r => r.playerId === pid && r.estado === 'aprobado');
+  return `${rs.length} americana${rs.length === 1 ? '' : 's'} · ${rs.reduce((a, r) => a + (PTS[r.resultado] || 0), 0)} puntos`;
+}
+function candidatosSol(s){
+  const tel = soloDig(s.telefono), n = normTxt(s.nombre);
+  const porTel = tel ? jugadoresActivos().filter(p => telDe(p.id) === tel) : [];
+  const exactos = jugadoresActivos().filter(p => normTxt(p.nombre) === n && !p.uid);
+  const parec = parecidos(s.nombre).filter(p => !p.uid);
+  return { lista: [...new Set([...porTel, ...exactos, ...parec])].slice(0, 4), seguro: porTel.length > 0 || exactos.length === 1 };
+}
+const solBusca = {};
+function cardSolicitud(s){
+  const { lista, seguro } = candidatosSol(s);
+  const btn = (p, cls) => `<button class="btn ${cls}" style="display:block;text-align:left;line-height:1.25" data-act="aprobarSol" data-id="${s.id}" data-merge="${p.id}">✅ ${cls === 'mint' && seguro && lista.length === 1 ? 'Sí, es ' : ''}${esc(p.nombre)}<small style="display:block;font-weight:700;opacity:.9">${statsFicha(p.id)}${telDe(p.id) && telDe(p.id) === soloDig(s.telefono) ? ' · 📱 mismo teléfono' : ''} · conserva todo</small></button>`;
+  let h = `<div class="card"><div class="name" style="font-size:1.25rem">${esc(s.nombre)}</div><div class="muted">📱 ${esc(s.telefono)}</div>`;
+  if (lista.length === 1 && seguro){
+    h += `<p style="font-weight:900;font-size:1.1rem;color:var(--primary);margin:12px 0 4px">¿Es la misma persona que ya tienes en la lista?</p>` + btn(lista[0], 'mint')
+      + `<button class="btn" style="display:block;text-align:left;background:var(--lav);color:var(--lav-strong)" data-act="aprobarSol" data-id="${s.id}" data-merge="">➕ No, es otra persona<small style="display:block;font-weight:700">Se crea una ficha nueva, con 0 puntos</small></button>`;
+  } else if (lista.length){
+    h += `<p style="font-weight:900;font-size:1.1rem;color:var(--primary);margin:12px 0 4px">¿Es alguna de estas personas?</p>` + lista.map(p => btn(p, 'mint')).join('')
+      + `<button class="btn sec" data-act="solBuscar" data-id="${s.id}">🔍 Es otra que ya tengo…</button>`
+      + `<button class="btn" style="background:var(--lav);color:var(--lav-strong)" data-act="aprobarSol" data-id="${s.id}" data-merge="">➕ No, es una persona nueva</button>`;
+  } else {
+    h += `<p style="font-weight:900;font-size:1.1rem;color:var(--primary);margin:12px 0 4px">No hay nadie con ese nombre en tu lista.</p>`
+      + `<button class="btn" style="background:var(--lav);color:var(--lav-strong)" data-act="aprobarSol" data-id="${s.id}" data-merge="">➕ Aprobar como jugador nuevo</button>`
+      + `<button class="btn sec" data-act="solBuscar" data-id="${s.id}">🔍 Es alguien que ya tengo con otro nombre…</button>`;
+  }
+  if (solBusca[s.id]) h += `<input class="sol-q" data-id="${s.id}" placeholder="🔍 Escribe el nombre…" autocomplete="off" style="margin-top:10px"><div id="sol-res-${s.id}"></div>`;
+  return h + `<button class="btn sec" style="background:none;color:var(--rose-strong)" data-act="rechazarSol" data-id="${s.id}">Rechazar solicitud</button></div>`;
+}
+document.addEventListener('input', e => {
+  if (!e.target.classList?.contains('sol-q')) return;
+  const id = e.target.dataset.id, q = normTxt(e.target.value), box = $('sol-res-' + id); if (!box) return;
+  const ps = q.length < 2 ? [] : jugadoresActivos().filter(p => normTxt(p.nombre).includes(q)).slice(0, 8);
+  box.innerHTML = ps.map(p => `<button class="btn mint" style="display:block;text-align:left" data-act="aprobarSol" data-id="${id}" data-merge="${p.id}">✅ ${esc(p.nombre)}<small style="display:block;font-weight:700">${statsFicha(p.id)}${p.uid ? ' · ⚠️ ya tiene cuenta' : ''}</small></button>`).join('') || (q.length >= 2 ? '<p class="muted">Nadie con ese nombre.</p>' : '');
+});
+
 function tardiasDe(){ const t = {}; S.bajas.filter(b => b.tardia).forEach(b => t[b.playerId] = (t[b.playerId] || 0) + 1); return t; }
 function renderAdmJugadores(){
   const tardias = tardiasDe();
@@ -1397,6 +1461,7 @@ function renderAMas(){
     <button class="mi" data-act="fs"><i>🔠</i><span>Tamaño de letra<small>Ahora: ${fsTxt} · toca para cambiar</small></span></button>
     ${S.jornadas.some(j => j.importada) ? '' : '<button class="mi" data-act="modalImport" style="border:2px solid #f5c542"><i>📥</i><span>Importar el ranking del formulario<small>Pasa a la app las respuestas de Google Forms</small></span>›</button>'}
     ${S.jornadas.some(j => j.corrWA) ? '' : '<button class="mi" data-act="modal" data-t="corrWA" style="border:3px solid #f59e0b"><i>📋</i><span>Corregir asistencias con las listas<small>Domingos 6/09 al 22/11 · +5 a todos los que vinieron</small></span>›</button>'}
+    <button class="mi" data-act="backup"><i>📤</i><span>Descargar copia de seguridad<small>Excel con jugadores, americanas y resultados · hazla 1 vez al mes</small></span>›</button>
     <button class="mi" data-act="waNormas"><i>📌</i><span>Enviar normas de resultados<small>Mensaje para el grupo de WhatsApp</small></span>›</button>
     <button class="mi" data-act="waApp"><i>📲</i><span>Compartir enlace de la app<small>por WhatsApp</small></span>›</button>
     <button class="mi" data-act="logout" style="color:var(--rose-strong)"><i>🚪</i><span>Cerrar sesión<small>${esc(S.user?.email || '')}</small></span></button>
@@ -1514,7 +1579,7 @@ function renderModal(){
   } else if (M.t === 'jug'){
     const p = S.players[M.p]; if (!p){ S.modal = null; return renderModal(); }
     const t = tardiasDe()[p.id];
-    h = `<h2>${esc(p.nombre)}</h2><p class="muted">${p.uid ? '✅ usa la app' : 'sin cuenta en la app'}${t ? ` · <span style="color:var(--rose-strong);font-weight:700">⏰ ${t} baja${t > 1 ? 's' : ''} tardía${t > 1 ? 's' : ''}</span>` : ''}</p>
+    h = `<h2>${esc(p.nombre)}</h2><p class="muted">${p.uid ? '✅ usa la app' : 'sin cuenta en la app'}${p.privAcepta ? ' · ✓ aceptó la privacidad el ' + new Date(tsMs(p.privAcepta)).toLocaleDateString('es-ES') : p.uid ? ' · sin aceptación de privacidad registrada' : ''}${t ? ` · <span style="color:var(--rose-strong);font-weight:700">⏰ ${t} baja${t > 1 ? 's' : ''} tardía${t > 1 ? 's' : ''}</span>` : ''}</p>
       <label>Nombre</label><input id="ed-nombre" value="${esc(p.nombre)}">
       <div class="row"><div><label>Teléfono</label><input id="ed-tel" type="tel" inputmode="numeric" value="${esc(S.priv[p.id]?.telefono || '')}"></div><div><label>Nivel</label><input id="ed-niv" type="number" step="0.1" value="${nivel(p.id).toFixed(1)}"></div></div>
       <div id="ed-circs"></div>
@@ -1554,6 +1619,15 @@ function renderModal(){
       ${parec.length ? `<h3 style="margin-top:14px">🔎 Revisa estos (${parec.length})</h3><div class="card" style="padding:4px 12px">${parec.map(fila).join('')}</div>` : ''}
       <details style="margin-top:14px"><summary style="font-weight:800">✅ Ya existen con el mismo nombre (${exact.length})</summary><div class="card" style="padding:4px 12px">${exact.map(fila).join('')}</div></details>
       <button class="cta" data-act="corregirWA">💾 Grabar asistencias</button><button class="btn sec" data-act="cerrarModal">Cancelar</button>`;
+  } else if (M.t === 'priv'){
+    const q = (t, x) => `<h3 style="margin:12px 0 3px;color:var(--primary)">${t}</h3><p style="line-height:1.5">${x}</p>`;
+    h = `<h2>🔒 Privacidad y tus datos</h2>`
+      + q('¿Quién guarda tus datos?', 'Luz, organizadora de las Matinales de Pádel (Padel Indoor Gavà). Contacto: <b>marialuzq@gmail.com</b>')
+      + q('¿Qué datos?', 'Tu nombre, tu teléfono y los resultados de las americanas en las que juegas.')
+      + q('¿Para qué?', 'Para organizar las americanas, el ranking y los premios. <b>Nunca</b> se venden ni se usan para publicidad.')
+      + q('¿Quién los ve?', 'Tu nombre y tus puntos, el resto de jugadores. Tu teléfono, solo Luz y Charo.')
+      + q('¿Puedo borrarlos?', 'Sí. Escribe a Luz y puedes ver, corregir o borrar tus datos cuando quieras.')
+      + `<button class="btn sec" data-act="cerrarModal">Cerrar</button>`;
   } else if (M.t === 'verComo'){
     h = `<h2>👁️ Ver la app como un jugador</h2><p class="muted">Verás exactamente lo que ve él. Lo que hagas se guarda de verdad a su nombre.</p>
       <select id="ver-como"><option value="">— Elige jugador —</option>${jugadoresActivos().map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}</select>
@@ -2049,6 +2123,32 @@ Si te equivocas, avísame y lo corrijo 😉
 
 👉 ` ;
 
+/* ---------- COPIA DE SEGURIDAD EN EXCEL ---------- */
+function cargarScript(src){ return new Promise((ok, ko) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = ko; document.head.appendChild(t); }); }
+async function descargarCopia(){
+  toast('Preparando la copia…');
+  try {
+    if (!window.XLSX) await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+    const X = window.XLSX, jById = Object.fromEntries(S.jornadas.map(j => [j.id, j]));
+    const fecha = ms => ms ? new Date(ms).toLocaleString('es-ES') : '';
+    const jug = Object.values(S.players).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(p => ({ Nombre: p.nombre, Teléfono: S.priv[p.id]?.telefono || '', Nivel: S.priv[p.id]?.nivel ?? '', 'Usa la app': p.uid ? 'Sí' : 'No', Circuitos: (p.circuitos || []).join(', '), Estado: p.estado || 'activo', ID: p.id }));
+    const ame = jornadasOrd().map(j => ({ Fecha: j.fecha, Hora: j.hora, Circuito: circ(j.circuitoId).nombre, Temporada: j.temporadaNombre || 'amistosa', Estado: j.estado, Jugadores: S.resultados.filter(r => r.jornadaId === j.id).length, Campeones: (j.campeones || []).map(nom).join(' y '), Sorteo: (j.sorteo || []).map(x => nom(x.pid) + (x.premio ? ' (' + x.premio + ')' : '')).join(', '), ID: j.id }));
+    const res = S.resultados.filter(r => jById[r.jornadaId]).sort((a, b) => jornadaKey(jById[a.jornadaId]).localeCompare(jornadaKey(jById[b.jornadaId])) || nom(a.playerId).localeCompare(nom(b.playerId), 'es'))
+      .map(r => ({ Fecha: jById[r.jornadaId].fecha, Circuito: circ(jById[r.jornadaId].circuitoId).nombre, Jugador: nom(r.playerId), Resultado: { ganado: 'Ganó', perdido: 'Perdió', asistencia: 'Asistió' }[r.resultado] || r.resultado, Puntos: PTS[r.resultado] || 0, Estado: r.estado, 'Apuntado por': r.por || '', 'Hora de envío': fecha(tsMs(r.ts)) }));
+    const wb = X.utils.book_new();
+    circsConRanking().forEach(c => {
+      const cursos = [...new Set(temporadasDe(c.id).map(t => cursoDe(t.id)).filter(x => x != null))];
+      cursos.forEach(y => { const rk = calcRanking(S.resultados, S.jornadas, tidsRank(c.id, 'acum_' + y));
+        X.utils.book_append_sheet(wb, X.utils.json_to_sheet(rk.porPuntos.map(s => ({ Posición: s.pos, Jugador: nom(s.pid), Puntos: s.pts, Asistencias: s.asist, Ganados: s.gan, Perdidos: s.per }))), (`Ranking ${c.nombre} ${y}`).slice(0, 31)); });
+    });
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(res), 'Resultados');
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(ame), 'Americanas');
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(jug), 'Jugadores');
+    X.writeFile(wb, `Matinales-copia-${hoy()}.xlsx`);
+    toast('✅ Copia descargada. Guárdala en tu Drive', 4000);
+  } catch (e){ console.error(e); toast('No se pudo hacer la copia: ' + errMsg(e), 5000); }
+}
+
 /* ---------- RULETA DEL SORTEO ---------- */
 function abrirRuleta(jid){ S.rul = { jid, fase: 'listo' }; $('ruleta').classList.remove('hidden'); pintarRuleta(); }
 function pintarRuleta(){
@@ -2203,11 +2303,13 @@ const A = {
     if (tel.length < 9) return toast('Teléfono no válido');
     if (!/^\d{4}$/.test(pin)) return toast('El PIN debe tener 4 cifras');
     if (pin !== $('rg-pin2').value.trim()) return toast('Los PIN no coinciden');
+    if (!$('rg-priv').checked){ $('rg-priv-err').classList.remove('hidden'); return toast('Marca la casilla de privacidad'); }
+    $('rg-priv-err').classList.add('hidden');
     try {
       const cred = await createUserWithEmailAndPassword(auth, `${tel}@${EMAIL_DOMINIO}`, pinPass(pin));
-      await setDoc(doc(db, 'solicitudes', cred.user.uid), { nombre, telefono: tel, ts: serverTimestamp() });
+      await setDoc(doc(db, 'solicitudes', cred.user.uid), { nombre, telefono: tel, priv: true, ts: serverTimestamp() });
       notificar({ tipo: 'alta', nombre, telefono: tel });
-      ['rg-nombre', 'rg-tel', 'rg-pin', 'rg-pin2'].forEach(id => $(id).value = '');
+      ['rg-nombre', 'rg-tel', 'rg-pin', 'rg-pin2'].forEach(id => $(id).value = ''); $('rg-priv').checked = false;
       toast('Solicitud enviada. Luz la revisará pronto 🙌', 4000);
     } catch (e){ toast(errMsg(e)); }
   },
@@ -2417,20 +2519,30 @@ const A = {
   /* --- admin: jugadores --- */
   async aprobarSol(el){
     const s = S.solicitudes.find(x => x.id === el.dataset.id); if (!s) return;
-    const merge = $('sol-merge-' + s.id).value, niv = parseFloat($('sol-niv-' + s.id).value) || 2;
+    const merge = el.dataset.merge || '', niv = 2;
+    if (merge && S.players[merge]?.uid && !confirm(`${nom(merge)} ya tenía una cuenta en la app. ¿Sustituirla por esta nueva?`)) return;
+    if (!merge && candidatosSol(s).lista.length && !confirm(`Se creará una ficha NUEVA para ${s.nombre}, con 0 puntos.\n¿Seguro que no es nadie de tu lista?`)) return;
     try {
       const b = writeBatch(db);
       if (merge){
-        b.update(doc(db, 'players', merge), { uid: s.id, estado: 'activo' });
+        b.update(doc(db, 'players', merge), { uid: s.id, estado: 'activo', ...(s.priv ? { privAcepta: s.ts || serverTimestamp() } : {}) });
         b.set(doc(db, 'privado', merge), { telefono: s.telefono, nivel: S.priv[merge]?.nivel ?? niv }, { merge: true });
       } else {
         const ref = doc(collection(db, 'players'));
-        b.set(ref, { nombre: s.nombre, uid: s.id, estado: 'activo', circuitos: [], creado: serverTimestamp() });
+        b.set(ref, { nombre: s.nombre, uid: s.id, estado: 'activo', circuitos: [], creado: serverTimestamp(), ...(s.priv ? { privAcepta: s.ts || serverTimestamp() } : {}) });
         b.set(doc(db, 'privado', ref.id), { telefono: s.telefono, nivel: niv });
       }
       b.delete(doc(db, 'solicitudes', s.id));
-      await b.commit(); toast(`${s.nombre} ya puede usar la app ✅`);
+      await b.commit(); toast(merge ? `✅ ${s.nombre} unido/a a su ficha (${nom(merge)})` : `✅ ${s.nombre} dado/a de alta`, 3500);
     } catch (e){ toast(errMsg(e)); }
+  },
+  solBuscar(el){ solBusca[el.dataset.id] = true; renderAAvisos(); setTimeout(() => document.querySelector(`.sol-q[data-id="${el.dataset.id}"]`)?.focus(), 50); },
+  async instalar(){ if (!promptInstalar) return; promptInstalar.prompt(); try { await promptInstalar.userChoice; } catch (e){} promptInstalar = null; render(); },
+  backup: () => descargarCopia(),
+  async toggleTop(el){
+    const c = circ(el.dataset.c), ocultar = !c.ocultarTop;
+    if (!confirm(ocultar ? '¿Ocultar a los jugadores quién va en el Top 3?\n(Tú lo seguirás viendo todo.)' : '🎉 ¿Desvelar el Top 3? Todos los jugadores verán ya los nombres.')) return;
+    try { await updateDoc(doc(db, 'circuitos', c.id), { ocultarTop: ocultar }); toast(ocultar ? '🙈 Top 3 oculto para los jugadores' : '🎉 ¡Top 3 desvelado!', 3500); } catch (e){ toast(errMsg(e)); }
   },
   async rechazarSol(el){ if (!confirm('¿Rechazar esta solicitud?')) return; try { await deleteDoc(doc(db, 'solicitudes', el.dataset.id)); } catch (e){ toast(errMsg(e)); } },
   async adminNuevoJugador(){
