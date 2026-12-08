@@ -311,7 +311,7 @@ details.more summary{font-weight:800;color:var(--primary);cursor:pointer}
         <label>Teléfono</label><input id="li-tel" type="tel" inputmode="numeric" placeholder="600123456">
         <label>PIN (4 cifras)</label><input id="li-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
         <button class="btn" data-act="login">Entrar</button>
-        <p class="muted small" style="margin-top:8px">¿Has olvidado el PIN? Díselo a Luz y te lo reinicia.</p>
+        <p class="muted small" style="margin-top:8px">¿Has olvidado el PIN? Avisa a Luz y te ayuda a entrar de nuevo.</p>
       </div>
       <div class="card" id="f-registro">
         <h2>¿Primera vez? Date de alta</h2>
@@ -518,7 +518,7 @@ const firebaseConfig = {
   messagingSenderId: "227155783201",
   appId: "1:227155783201:web:3794c516d8ec15a7a9bd60"
 };
-const VERSION = '8 dic · enlace corto';   // ← cambia en cada subida para comprobar que el móvil tiene la última
+const VERSION = 'enero · lanzamiento';   // ← cambia en cada subida para comprobar que el móvil tiene la última
 const ADMIN_EMAILS = ["marialuzq@gmail.com", "charoj@gmail.com"];  // ← deben coincidir con las reglas
 const NOTIFY_URL = "https://script.google.com/macros/s/AKfycbxk5_HE3P5C9fisqHIRppbbRP8o2Zt6HmB-KS5sK16p-qqIJW3klcqhLFB6LFxEZYg/exec";   // ← URL del Apps Script (aviso-app.gs) para avisos por email (vacío = sin email)
 const EMAIL_DOMINIO = "jugador.matinales-padel.app";
@@ -641,8 +641,10 @@ function compartir(texto){ window.open('https://wa.me/?text=' + encodeURICompone
 function cabecera(j){ const c = circ(j.circuitoId); return `${c.emoji || '🎾'} *${c.nombre.toUpperCase()}* · ${fmtFecha(j)}`; }
 function msgAnimar(j){
   const P = plazasDe(j);
-  let t = `🎾 *¡Vente a las Matinales de Pádel!*\n📅 ${fmtFecha(j)}\n📍 Padel Indoor Gavà\n\n`;
+  const c = circ(j.circuitoId);
+  let t = `${c.emoji || '🎾'} *¡Vente a ${c.id === 'matinales' ? 'las Matinales de Pádel' : c.nombre}!*\n📅 ${fmtFecha(j)}\n📍 Padel Indoor Gavà\n\n`;
   if (P.lleno) t += `¡Está lleno! Apúntate y entras en reserva por si alguien no puede ⏳\n\n`;
+  else if (!P.total) t += `¡Acaban de abrirse las inscripciones! Sé de los primeros 🙋\n\n`;
   else if (P.sobran) t += `Faltan *${P.faltanOtra}* para completar la pista ${P.pistas + 1} 🔥\n\n`;
   else t += `Ya somos ${P.total}. ¡Abrimos pista nueva contigo! 🔥\n\n`;
   return t.replace(/\n\n$/, '') + pieApuntarse(j, false);
@@ -958,9 +960,9 @@ function cardJornada(j, m){
   let h = `<div class="card"><div style="margin-bottom:6px">${circChip(j.circuitoId)} ${j.amistosa ? '<span class="chip">🤝 Amistosa</span>' : ''} ${j.ultima ? '<span class="chip peach">🏁 Última del ranking</span>' : ''}</div>
     <div style="font-weight:800;font-size:1.1rem">${esc(fmtFecha(j))}</div>
     <div style="margin:6px 0">${estadoChip(j.estado)}</div>
-    <div class="counter"><span class="big">${P.total}</span> apuntados · <b>${P.pistas}</b> pista${P.pistas === 1 ? '' : 's'}${P.espera.length ? ` · ${P.espera.length} en espera` : ''}
+    <div class="counter"><span class="big">${P.total}</span> apuntados · <b>${P.pistas}</b> pista${P.pistas === 1 ? '' : 's'}${P.espera.length ? ` · ${P.espera.length} en reserva` : ''}
       ${j.estado === 'abierta' && !P.lleno ? `<div class="small" style="margin-top:4px">${P.faltanMin ? `🙏 Faltan <b>${P.faltanMin}</b> para llegar al mínimo (${j.minPistas || 4} pistas)` : `🎾 ¡Faltan <b>${P.faltanOtra}</b> para abrir otra pista! Si conoces a alguien, que se apunte`}</div>` : ''}
-      ${P.lleno ? '<div class="small" style="margin-top:4px">✅ Completo. Si te apuntas, entras en lista de espera.</div>' : ''}</div>`;
+      ${P.lleno ? '<div class="small" style="margin-top:4px">✅ Completo. Si te apuntas, entras en reserva.</div>' : ''}</div>`;
   if (m && j.estado === 'abierta' && !puedeCirc(m, j.circuitoId)) h += `<p class="muted">Este circuito es solo para jugadoras invitadas.</p>`;
   else if (m && j.estado !== 'cerrada'){
     if (miIdx >= 0){
@@ -973,7 +975,7 @@ function cardJornada(j, m){
     } else if (j.estado === 'abierta'){
       h += `<label>¿Vienes con pareja fija? (opcional)</label>
         <select id="ins-pareja-${j.id}"><option value="">Sin pareja fija</option>${jugadoresActivos().filter(p => p.id !== m.id && puedeCirc(p, j.circuitoId)).map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}</select>
-        <button class="btn mint" data-act="apuntarme" data-j="${j.id}">✋ ${P.lleno ? 'Apuntarme a la lista de espera' : 'Me apunto'}</button>`;
+        <button class="btn mint" data-act="apuntarme" data-j="${j.id}">✋ ${P.lleno ? 'Apuntarme en reserva' : 'Me apunto'}</button>`;
     }
   }
   // Mi pista
@@ -990,7 +992,7 @@ function cardJornada(j, m){
       const orden = resJ(j.id).findIndex(x => x.id === mio.id) + 1;
       h += `<h3>Resultado del último partido</h3><div class="center" style="font-size:1.1rem;font-weight:700">${RES_TXT[mio.resultado]}</div>
         <p class="center muted" style="margin-top:6px">Enviado a las ${fmtHora(mio.ts)} · ${orden}º en enviarlo<br>
-        ${mio.estado === 'aprobado' ? `<span class="chip mint">✓ Validado · +${PTS[mio.resultado]} pts</span>` : '<span class="chip lav">⏳ Pendiente de validar</span>'}</p>`;
+        ${mio.estado === 'aprobado' ? `<span class="chip mint">✓ Validado${!verTodo() && topOculto(j.circuitoId) ? '' : ` · +${PTS[mio.resultado]} pts`}</span>` : '<span class="chip lav">⏳ Pendiente de validar</span>'}</p>`;
     }
   }
   if (ventanaRes(j) && (!m || !S.resultados.some(x => x.jornadaId === j.id && x.playerId === m.id)))
@@ -1093,7 +1095,7 @@ function renderAmericana(){
   }
   if (m && cuentaParaRanking(j)){
     const mio = rs.find(r => r.playerId === m.id);
-    if (mio && j.estado === 'cerrada') h += `<div class="card center"><h2>Tu último partido</h2><p style="font-size:1.25rem;font-weight:900">${mio.resultado === 'ganado' ? '🏆 ¡Ganaste!' : mio.resultado === 'perdido' ? '🤝 Perdiste' : '📅 Asististe'}${mio.estado === 'aprobado' ? ` · +${PTS[mio.resultado]} puntos` : ''}</p></div>`;
+    if (mio && j.estado === 'cerrada') h += `<div class="card center"><h2>Tu último partido</h2><p style="font-size:1.25rem;font-weight:900">${mio.resultado === 'ganado' ? '🏆 ¡Ganaste!' : mio.resultado === 'perdido' ? '🤝 Perdiste' : '📅 Asististe'}${mio.estado === 'aprobado' && (verTodo() || !topOculto(j.circuitoId)) ? ` · +${PTS[mio.resultado]} puntos` : ''}</p></div>`;
   }
   if (j.estado === 'cerrada' && j.temporadaId){
     const top = calcRanking(S.resultados, S.jornadas, j.temporadaId).porPuntos.slice(0, 3);
@@ -1104,7 +1106,7 @@ function renderAmericana(){
       <div>${RES_TXT[r.resultado]}</div></div>`).join('')}</div>`;
   }
   const fila = (i, k, extra) => `<div class="list-item"><div class="row" style="justify-content:flex-start;gap:10px"><span class="num">${k}</span><span class="name">${esc(nom(i.id))}</span></div>${i.parejaId ? `<span class="chip blue">con ${esc(nom(i.parejaId))}</span>` : ''}${extra || ''}</div>`;
-  h += `<div class="card"><h2>Apuntados (${P.total})</h2><div class="counter">${P.pistas ? `<b>${P.pistas}</b> pista${P.pistas === 1 ? '' : 's'} completa${P.pistas === 1 ? '' : 's'}` : ''}${P.sobran && !P.lleno ? `${P.pistas ? ' · ' : ''}faltan <b>${P.faltanOtra}</b> para completar la pista ${P.pistas + 1} 🎾` : ''}${P.espera.length ? ` · ⏳ ${P.espera.length} en reserva` : ''}</div>
+  h += `<div class="card"><h2>Apuntados (${P.total})</h2><div class="counter">${!P.total ? '¡Sé de los primeros en apuntarte! 🙋' : ''}${P.pistas ? `<b>${P.pistas}</b> pista${P.pistas === 1 ? '' : 's'} completa${P.pistas === 1 ? '' : 's'}` : ''}${P.sobran && !P.lleno ? `${P.pistas ? ' · ' : ''}faltan <b>${P.faltanOtra}</b> para completar la pista ${P.pistas + 1} 🎾` : ''}${P.espera.length ? ` · ⏳ ${P.espera.length} en reserva` : ''}</div>
     ${P.dentro.length ? P.dentro.map((i, k) => fila(i, k + 1, '')).join('') : '<p class="empty">Nadie apuntado todavía.</p>'}
     ${P.espera.length ? `<h3>⏳ En reserva</h3>${P.espera.map((i, k) => fila(i, k + 1)).join('')}` : ''}${verTodo() ? `<button class="btn wa" data-act="waLista" data-j="${j.id}">📲 Compartir lista por WhatsApp</button>` : j.estado === 'abierta' ? `<button class="btn wa" data-act="waAnimar" data-j="${j.id}">📲 Comparte con tus amigos</button>` : ''}</div>`;
   $('ame-content').innerHTML = h;
@@ -1353,14 +1355,14 @@ function apuntadosHTML(j){
     const rs = resJ(j.id);
     return `<div class="card" style="padding:4px 12px">${rs.length ? rs.map((r, k) => `<div class="pl2"><span class="num">${k + 1}</span><div class="nm">${esc(nom(r.playerId))}<small>${RES_TXT[r.resultado]}${r.estado === 'pendiente' ? ' · ⏳ sin validar' : ''}</small></div></div>`).join('') : '<p class="empty">No hay asistentes registrados.</p>'}</div>`;
   }
-  let h = `<div class="counter"><span class="big">${P.total}</span> apuntados → <b>${P.pistas} pista${P.pistas === 1 ? '' : 's'}</b>${P.sobran ? ` + ${P.sobran}` : ''}${P.espera.length ? ` · ${P.espera.length} en espera` : ''}
+  let h = `<div class="counter"><span class="big">${P.total}</span> apuntados → <b>${P.pistas} pista${P.pistas === 1 ? '' : 's'}</b>${P.sobran ? ` + ${P.sobran}` : ''}${P.espera.length ? ` · ${P.espera.length} en reserva` : ''}
     <div class="small" style="margin-top:4px">${P.faltanMin ? `⚠️ Faltan <b>${P.faltanMin}</b> para el mínimo (${j.minPistas || 4} pistas)` : P.lleno ? '✅ Completo' : `🎾 Faltan <b>${P.faltanOtra}</b> para la ${P.pistas + 1}ª pista`}</div></div>`;
   const bj = S.bajas.filter(b => b.jornadaId === j.id && !b.visto);
   if (bj.length) h += `<div class="alarm" style="padding:12px"><b>⚠️ Bajas sin resolver</b>${bj.map(b => `<div class="it"><div class="n" style="font-size:1rem">${esc(nom(b.playerId))} ${b.tardia ? '<span class="tardia">⏰ última hora</span>' : ''}</div><div class="small">${hace(b.ts)}</div>
     <div class="row" style="margin-top:6px"><button class="btn sm rose" data-act="buscarSust" data-j="${j.id}" data-p="${b.playerId}" data-b="${b.id}">🔄 Sustituir</button><button class="btn sm sec" data-act="bajaVista" data-b="${b.id}">✓ Visto</button></div></div>`).join('')}</div>`;
   const fila = (i, k, tag) => `<div class="pl2"><span class="num">${k}</span><div class="nm">${esc(nom(i.id))} ${tag || ''}<small>nivel ${nivel(i.id).toFixed(1)}${i.parejaId ? ' · con ' + esc(nom(i.parejaId)) + (activos(j.id).some(x => x.id === i.parejaId) ? '' : ' (no apuntada)') : ''}${i.por === 'admin' ? ' · apuntado por ti' : ''}</small></div><button class="dots" data-act="modal" data-t="ins" data-p="${i.id}">⋯</button></div>`;
   h += `<div class="card" style="padding:4px 12px">${P.dentro.length ? P.dentro.map((i, k) => fila(i, k + 1, P.reservas.some(x => x.id === i.id) ? '<span class="chip peach">sin pista aún</span>' : '')).join('') : '<p class="empty">Nadie apuntado todavía.</p>'}</div>`;
-  if (P.espera.length) h += `<div class="sec-t">⏳ Lista de espera</div><div class="card" style="padding:4px 12px">${P.espera.map((i, k) => fila(i, 'E' + (k + 1))).join('')}</div>`;
+  if (P.espera.length) h += `<div class="sec-t">⏳ En reserva</div><div class="card" style="padding:4px 12px">${P.espera.map((i, k) => fila(i, 'E' + (k + 1))).join('')}</div>`;
   h += `<div class="row"><button class="btn mint" data-act="modal" data-t="apuntar">＋ Apuntar</button><button class="btn wa" data-act="waLista" data-j="${j.id}">📲 Lista</button></div>`;
   return h;
 }
@@ -1581,7 +1583,7 @@ function renderModal(){
     const otros = jugadoresActivos().filter(p => !ins.some(i => i.id === p.id) && p.id !== S.sust.pid && puedeCirc(p, j.circuitoId));
     h = `<h2>🔄 Sustituir a ${esc(nom(S.sust.pid))}</h2><p class="muted">${esc(jLabel(j))}</p>
       <label>¿Quién entra en su lugar?</label>
-      <select id="sust-nuevo"><option value="">— Elige —</option>${candidatos.length ? `<optgroup label="Ya apuntados (sobran / en espera)">${candidatos.map(i => `<option value="${i.id}">${esc(nom(i.id))}</option>`).join('')}</optgroup>` : ''}<optgroup label="Otros jugadores">${otros.map(p => `<option value="${p.id}">${esc(p.nombre)} (${nivel(p.id).toFixed(1)})</option>`).join('')}</optgroup></select>
+      <select id="sust-nuevo"><option value="">— Elige —</option>${candidatos.length ? `<optgroup label="Ya apuntados (sin pista / en reserva)">${candidatos.map(i => `<option value="${i.id}">${esc(nom(i.id))}</option>`).join('')}</optgroup>` : ''}<optgroup label="Otros jugadores">${otros.map(p => `<option value="${p.id}">${esc(p.nombre)} (${nivel(p.id).toFixed(1)})</option>`).join('')}</optgroup></select>
       <p class="muted small" style="margin-top:6px">Ocupará su mismo hueco en la pista si ya estaban hechas.</p>
       <button class="cta" data-act="confirmarSust">✓ Sustituir</button><button class="btn sec" data-act="cancelarSust">Cancelar</button>`;
   } else if (M.t === 'ajustes' && j){
@@ -2528,8 +2530,9 @@ const A = {
   async borrarRes(el){
     const r = S.resultados.find(x => x.id === el.dataset.id), j = r && S.jornadas.find(x => x.id === r.jornadaId);
     if (j && j.estado === 'cerrada' && cuentaParaRanking(j) && r.resultado !== 'asistencia'){
-      if (!confirm('¿Quitar el Ganado/Perdido? Se quedará solo con la asistencia (+5).')) return;
-      try { await updateDoc(doc(db, 'resultados', r.id), { resultado: 'asistencia', estado: 'aprobado' }); } catch (e){ toast(errMsg(e)); } return;
+      const con = parejaDe(j, r.playerId), rc = con && resDe(j.id, con), tambien = rc && rc.resultado === r.resultado;
+      if (!confirm(`¿Quitar el Ganado/Perdido${tambien ? ' (también a ' + nom(con) + ')' : ''}? Se quedará solo con la asistencia (+5).`)) return;
+      try { const b = writeBatch(db); b.update(doc(db, 'resultados', r.id), { resultado: 'asistencia', estado: 'aprobado' }); if (tambien) b.update(doc(db, 'resultados', rc.id), { resultado: 'asistencia', estado: 'aprobado' }); await b.commit(); } catch (e){ toast(errMsg(e)); } return;
     }
     if (!confirm('¿Borrar este resultado? El jugador podrá volver a enviarlo.')) return; try { await deleteDoc(doc(db, 'resultados', el.dataset.id)); } catch (e){ toast(errMsg(e)); } },
   async adminRes(el){ await ponerResAdmin(el.dataset.p, el.dataset.r); },
@@ -2635,7 +2638,7 @@ const A = {
     const js = S.jornadas.filter(j => j.temporadaId === tid), rs = S.resultados.filter(r => r.temporadaId === tid);
     const nombre = js[0]?.temporadaNombre || tid;
     if (!confirm(`¿BORRAR la temporada "${nombre}"?\nSe eliminarán ${js.length} americanas y ${rs.length} resultados. No se puede deshacer.`)) return;
-    if (!confirm('¿Seguro? Esto borra también todo su ranking.')) return;
+    if ((prompt('Para confirmar, escribe BORRAR en mayúsculas') || '').trim() !== 'BORRAR') return toast('No se ha borrado nada');
     try {
       const b = writeBatch(db);
       for (const j of js){
