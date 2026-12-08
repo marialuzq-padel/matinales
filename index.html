@@ -509,7 +509,7 @@ const firebaseConfig = {
   messagingSenderId: "227155783201",
   appId: "1:227155783201:web:3794c516d8ec15a7a9bd60"
 };
-const VERSION = '8 dic · charo';   // ← cambia en cada subida para comprobar que el móvil tiene la última
+const VERSION = '8 dic · avisar amigos';   // ← cambia en cada subida para comprobar que el móvil tiene la última
 const ADMIN_EMAILS = ["marialuzq@gmail.com", "charoj@gmail.com"];  // ← deben coincidir con las reglas
 const NOTIFY_URL = "https://script.google.com/macros/s/AKfycbxk5_HE3P5C9fisqHIRppbbRP8o2Zt6HmB-KS5sK16p-qqIJW3klcqhLFB6LFxEZYg/exec";   // ← URL del Apps Script (aviso-app.gs) para avisos por email (vacío = sin email)
 const EMAIL_DOMINIO = "jugador.matinales-padel.app";
@@ -630,6 +630,14 @@ const circsConRanking = () => S.circuitos.filter(c => c.tipoRanking !== 'ninguno
 const APP_URL = location.origin + location.pathname;
 function compartir(texto){ window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank'); }
 function cabecera(j){ const c = circ(j.circuitoId); return `${c.emoji || '🎾'} *${c.nombre.toUpperCase()}* · ${fmtFecha(j)}`; }
+function msgAnimar(j){
+  const P = plazasDe(j);
+  let t = `🎾 *¡Vente a las Matinales de Pádel!*\n📅 ${fmtFecha(j)}\n📍 Padel Indoor Gavà\n\n`;
+  if (P.lleno) t += `¡Está lleno! Apúntate y entras en reserva por si alguien no puede ⏳\n\n`;
+  else if (P.sobran) t += `Faltan *${P.faltanOtra}* para completar la pista ${P.pistas + 1} 🔥\n\n`;
+  else t += `Ya somos ${P.total}. ¡Abrimos pista nueva contigo! 🔥\n\n`;
+  return t + `Apúntate aquí 👉 ${APP_URL}`;
+}
 function msgLista(j){
   const P = plazasDe(j);
   let t = cabecera(j) + '\n';
@@ -976,7 +984,7 @@ function cardJornada(j, m){
     h += `<button class="cta" data-act="abrirLista" data-j="${j.id}">🏁 APUNTAR RESULTADO DEL ÚLTIMO PARTIDO</button><span class="plazo">${plazoTxt(j)}</span>`;
   if (esHoy(j) && Date.now() < finMs(j) + 3600000)
     h += `<button class="btn" style="background:#0f172a;color:#a3e635;font-size:1.05rem" data-act="abrirCrono" data-j="${j.id}">⏱ CRONÓMETRO · cambios cada ${minRonda(j)}′</button>`;
-  h += `<div class="row"><button class="btn sec" data-act="verAmericana" data-j="${j.id}">Ver apuntados y pistas</button><button class="btn wa" data-act="waLista" data-j="${j.id}">📲 Compartir</button></div></div>`;
+  h += `<div class="row"><button class="btn sec" data-act="verAmericana" data-j="${j.id}">Ver apuntados y pistas</button>${verTodo() ? `<button class="btn wa" data-act="waLista" data-j="${j.id}">📲 Compartir</button>` : j.estado === 'abierta' ? `<button class="btn wa" data-act="waAnimar" data-j="${j.id}">📲 Avisar a amigos</button>` : ''}</div></div>`;
   return h;
 }
 
@@ -1084,8 +1092,8 @@ function renderAmericana(){
   }
   const fila = (i, k, extra) => `<div class="list-item"><div class="row" style="justify-content:flex-start;gap:10px"><span class="num">${k}</span><span class="name">${esc(nom(i.id))}</span></div>${i.parejaId ? `<span class="chip blue">con ${esc(nom(i.parejaId))}</span>` : ''}${extra || ''}</div>`;
   h += `<div class="card"><h2>Apuntados (${P.total})</h2><div class="counter">${P.pistas ? `<b>${P.pistas}</b> pista${P.pistas === 1 ? '' : 's'} completa${P.pistas === 1 ? '' : 's'}` : ''}${P.sobran && !P.lleno ? `${P.pistas ? ' · ' : ''}faltan <b>${P.faltanOtra}</b> para completar la pista ${P.pistas + 1} 🎾` : ''}${P.espera.length ? ` · ⏳ ${P.espera.length} en reserva` : ''}</div>
-    ${P.dentro.length ? P.dentro.map((i, k) => fila(i, k + 1, '')).join('') + P.espera.map((i, k) => fila(i, P.dentro.length + k + 1, '<span class="chip peach">⏳ en reserva</span>')).join('') : '<p class="empty">Nadie apuntado todavía.</p>'}
-    ${P.espera.length ? `<h3>⏳ Lista de espera</h3>${P.espera.map((i, k) => fila(i, k + 1)).join('')}` : ''}<button class="btn wa" data-act="waLista" data-j="${j.id}">📲 Compartir lista por WhatsApp</button></div>`;
+    ${P.dentro.length ? P.dentro.map((i, k) => fila(i, k + 1, '')).join('') : '<p class="empty">Nadie apuntado todavía.</p>'}
+    ${P.espera.length ? `<h3>⏳ En reserva</h3>${P.espera.map((i, k) => fila(i, k + 1)).join('')}` : ''}${verTodo() ? `<button class="btn wa" data-act="waLista" data-j="${j.id}">📲 Compartir lista por WhatsApp</button>` : j.estado === 'abierta' ? `<button class="btn wa" data-act="waAnimar" data-j="${j.id}">📲 Avisar a amigos para que se apunten</button>` : ''}</div>`;
   $('ame-content').innerHTML = h;
 }
 
@@ -2546,6 +2554,7 @@ const A = {
   solBuscar(el){ solBusca[el.dataset.id] = true; renderAAvisos(); setTimeout(() => document.querySelector(`.sol-q[data-id="${el.dataset.id}"]`)?.focus(), 50); },
   async instalar(){ if (!promptInstalar) return; promptInstalar.prompt(); try { await promptInstalar.userChoice; } catch (e){} promptInstalar = null; render(); },
   backup: () => descargarCopia(),
+  waAnimar: el => compartir(msgAnimar(S.jornadas.find(x => x.id === el.dataset.j))),
   async aceptarPriv(){
     if (!$('pa-ok').checked) return toast('Marca la casilla para continuar');
     const m = me(); if (!m) return;
