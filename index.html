@@ -306,32 +306,43 @@ details.more summary{font-weight:800;color:var(--primary);cursor:pointer}
   <section class="view" id="v-perfil">
     <div id="perfil-live" class="live"></div>
     <div id="perfil-forms">
-      <div class="card" id="f-login">
+      <div class="card" id="f-elige">
+        <h2>¡Hola! 👋</h2><p style="font-weight:700;color:var(--muted)">Para apuntarte a las americanas y ver tus puntos:</p>
+        <button class="btn" style="display:block;text-align:left;padding:20px 16px;font-size:1.2rem;margin-top:12px" data-act="perfilPaso" data-v="login">👋 Ya tengo cuenta<small style="display:block;font-weight:700;font-size:.9rem;opacity:.9">Entrar con mi teléfono y mi PIN</small></button>
+        <button class="btn mint" style="display:block;text-align:left;padding:20px 16px;font-size:1.2rem" data-act="perfilPaso" data-v="alta">✨ Es mi primera vez<small style="display:block;font-weight:700;font-size:.9rem;opacity:.9">Darme de alta (1 minuto)</small></button>
+        <p class="center" style="font-weight:700;color:var(--muted);margin-top:14px">👀 Sin entrar también puedes ver quién va y el ranking</p>
+        <p class="center" style="margin-top:16px"><span data-act="perfilPaso" data-v="admin" style="color:#94a3b8;font-size:.9rem;font-weight:700;text-decoration:underline;cursor:pointer">⚙️ Soy admin</span></p>
+      </div>
+      <div class="card hidden" id="f-login">
+        <p data-act="perfilPaso" data-v="" style="color:var(--primary);font-weight:900;cursor:pointer;margin-bottom:6px">‹ Volver</p>
         <h2>Entrar</h2>
         <label>Teléfono</label><input id="li-tel" type="tel" inputmode="numeric" placeholder="600123456">
         <label>PIN (4 cifras)</label><input id="li-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
         <button class="btn" data-act="login">Entrar</button>
         <p class="muted small" style="margin-top:8px">¿Has olvidado el PIN? Avisa a Luz y te ayuda a entrar de nuevo.</p>
+        <p data-act="perfilPaso" data-v="alta" style="color:var(--primary);font-weight:800;margin-top:8px;cursor:pointer">¿Aún no tienes cuenta? Darme de alta ›</p>
       </div>
-      <div class="card" id="f-registro">
-        <h2>¿Primera vez? Date de alta</h2>
+      <div class="card hidden" id="f-registro">
+        <p data-act="perfilPaso" data-v="" style="color:var(--primary);font-weight:900;cursor:pointer;margin-bottom:6px">‹ Volver</p>
+        <h2>Darme de alta</h2>
         <label>Nombre y apellido</label><input id="rg-nombre" placeholder="Ej: Laura Martínez">
         <label>Teléfono</label><input id="rg-tel" type="tel" inputmode="numeric" placeholder="600123456">
         <div class="row">
           <div><label>Elige un PIN</label><input id="rg-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4 cifras"></div>
           <div><label>Repite el PIN</label><input id="rg-pin2" type="password" inputmode="numeric" maxlength="4" placeholder="4 cifras"></div>
         </div>
-        <div style="background:#eef3fb;border-left:5px solid var(--primary);border-radius:12px;padding:12px;margin-top:12px;line-height:1.5">🔒 <b>Tus datos:</b> tu <b>nombre y tus puntos</b> aparecerán en el ranking. Tu <b>teléfono</b> solo lo ven las organizadoras y solo se usa para las Matinales. <span data-act="modal" data-t="priv" style="color:var(--primary);font-weight:900;text-decoration:underline;cursor:pointer">Más información</span></div>
-        <label class="checkrow" style="border:none;font-weight:800;margin-top:6px"><input type="checkbox" id="rg-priv"> He leído y acepto cómo se usan mis datos</label>
+        <div style="background:#eef3fb;border-left:5px solid var(--primary);border-radius:12px;padding:12px;margin-top:12px;line-height:1.5">🔒 Tu <b>nombre y tus puntos</b> salen en el ranking. Tu <b>teléfono</b> solo lo ven las organizadoras. <span data-act="modal" data-t="priv" style="color:var(--primary);font-weight:900;text-decoration:underline;cursor:pointer">Más información</span></div>
+        <label class="checkrow" style="border:none;font-weight:800;margin-top:6px"><input type="checkbox" id="rg-priv"> Acepto cómo se usan mis datos</label>
         <p id="rg-priv-err" class="hidden" style="color:var(--rose-strong);font-weight:800">Marca la casilla para poder darte de alta</p>
         <button class="btn mint" data-act="registro">Solicitar alta</button>
         <p class="muted small" style="margin-top:8px">Luz revisará tu alta antes de que puedas apuntarte.</p>
       </div>
       <div class="card hidden" id="f-admin">
-        <h2>Acceso administradora</h2>
+        <p data-act="perfilPaso" data-v="" style="color:var(--primary);font-weight:900;cursor:pointer;margin-bottom:6px">‹ Volver</p>
+        <h2>Acceso admin</h2>
         <label>Email</label><input id="ad-email" type="email" autocomplete="username">
         <label>Contraseña</label><input id="ad-pass" type="password" autocomplete="current-password">
-        <button class="btn sec" data-act="loginAdmin">Entrar como administradora</button>
+        <button class="btn" data-act="loginAdmin">Entrar como admin</button>
       </div>
     </div>
   </section>
@@ -506,7 +517,7 @@ if (typeof module !== 'undefined') module.exports = { PTS, tsMs, periodo, calcRa
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp, writeBatch, Timestamp }
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, getDocFromServer, query, where, serverTimestamp, writeBatch, Timestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ---------- CONFIGURACIÓN ---------- */
@@ -518,8 +529,10 @@ const firebaseConfig = {
   messagingSenderId: "227155783201",
   appId: "1:227155783201:web:3794c516d8ec15a7a9bd60"
 };
-const VERSION = 'enero · grupo vivo';   // ← cambia en cada subida para comprobar que el móvil tiene la última
+const VERSION = 'enero · altas claras';   // ← cambia en cada subida para comprobar que el móvil tiene la última
 const ADMIN_EMAILS = ["marialuzq@gmail.com", "charoj@gmail.com"];  // ← deben coincidir con las reglas
+const ADMIN_NOMBRES = { "marialuzq@gmail.com": "Luz", "charoj@gmail.com": "Charo" };
+const yoAdmin = () => ADMIN_NOMBRES[(S.user?.email || "").toLowerCase()] || "otra admin";
 const NOTIFY_URL = "https://script.google.com/macros/s/AKfycbxk5_HE3P5C9fisqHIRppbbRP8o2Zt6HmB-KS5sK16p-qqIJW3klcqhLFB6LFxEZYg/exec";   // ← URL del Apps Script (aviso-app.gs) para avisos por email (vacío = sin email)
 const EMAIL_DOMINIO = "jugador.matinales-padel.app";
 const pinPass = pin => `mp-${pin}-padel`;
@@ -799,7 +812,7 @@ onAuthStateChanged(auth, u => {
   S.priv = {}; S.solicitudes = []; S.bajas = []; S.miSolicitud = undefined; S.conflictos = [];
   if (S.isAdmin){
     adminUnsubs.push(onSnapshot(collection(db, 'privado'), s => { S.priv = {}; s.forEach(d => S.priv[d.id] = d.data()); render(); }, onErr));
-    adminUnsubs.push(onSnapshot(collection(db, 'solicitudes'), s => { S.solicitudes = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, onErr));
+    adminUnsubs.push(onSnapshot(collection(db, 'solicitudes'), s => { const antes = S.solicitudes; S.solicitudes = s.docs.map(d => ({ id: d.id, ...d.data() })); avisarSolGestionadas(antes); render(); }, onErr));
     adminUnsubs.push(onSnapshot(collection(db, 'avisos'), s => { S.avisos = new Set(s.docs.map(d => d.id)); if (S.rul?.fase === 'gana') pintarRuleta(); render(); }, () => {}));
     adminUnsubs.push(onSnapshot(collection(db, 'conflictos'), s => { S.conflictos = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {}));
     adminUnsubs.push(onSnapshot(collection(db, 'bajas'), s => { S.bajas = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => tsMs(b.ts) - tsMs(a.ts)); render(); }, onErr));
@@ -882,7 +895,7 @@ function doRender(){
   const fab = adminUI && S.view === 'a-americanas' && !S.admDet ? '＋ Nueva' : adminUI && S.view === 'a-jugadores' ? '＋ Añadir' : '';
   $('fab').textContent = fab; $('fab').classList.toggle('hidden', !fab);
   const m = me();
-  $('hdr-sub').textContent = S.isAdmin && m ? '👁️ Viendo como ' + m.nombre : S.isAdmin ? '⚙️ Administradora' : m ? '👋 Hola, ' + m.nombre.split(' ')[0] : 'Americanas · Ranking en vivo';
+  $('hdr-sub').textContent = S.isAdmin && m ? '👁️ Viendo como ' + m.nombre : S.isAdmin ? '⚙️ Admin' : m ? '👋 Hola, ' + m.nombre.split(' ')[0] : 'Americanas · Ranking en vivo';
   renderInicio(); renderRanking(); renderAmericana(); renderPerfil();
   if (S.isAdmin) renderAdmin();
   { const mm = me(); if (mm && !S.isAdmin && S.user && !mm.privAcepta && !privPedida && !S.modal){ privPedida = true; S.modal = { t: 'privAcepta', v: 0 }; } }
@@ -1042,7 +1055,6 @@ function rankRow(s, modo, m, tid){
   let sub = conPuntos ? `${s.asist} asist. · ${s.gan}G ${s.per}P` : `${s.asist} americana${s.asist === 1 ? '' : 's'}`;
   if (!conPuntos && s.pos <= 3 && circ(S.rankCirc)?.tipoRanking === 'puntos' && (verTodo() || !topOculto(cidDeTid(tid)))) sub += ` · <span class="chip peach">🏆 ${s.pos}º en puntos</span>`;
   const ult = S.jornadas.some(j => j.ultima && j.estado !== 'cerrada' && j.temporadaId === tid);
-  if (conPuntos && s.empateGanado) sub += ' · <span class="chip lav">desempate: envió antes</span>';
   if (conPuntos && ult && s.distAnterior != null && s.distAnterior <= MAX_PTS_JORNADA) sub += ` · <span class="chip peach">a ${s.distAnterior} del anterior</span>`;
   return `<div class="rank-row${cls}"><div class="pos">${pos <= 3 ? ['🥇', '🥈', '🥉'][pos - 1] : pos}</div>
     <div class="who"><div class="n">${esc(nom(s.pid))}</div><div class="muted small">${sub}</div></div>
@@ -1156,6 +1168,8 @@ function courtHTML(p, k, editable, m, activosSet){
 function renderPerfil(){
   const m = me(), u = S.user;
   $('perfil-forms').classList.toggle('hidden', !!u);
+  const paso = S.perfilPaso || '';
+  [['f-elige', ''], ['f-login', 'login'], ['f-registro', 'alta'], ['f-admin', 'admin']].forEach(([id, v]) => $(id).classList.toggle('hidden', paso !== v));
   let h = '';
   if (S.isAdmin){
     h = `<div class="card"><h2>Sesión de administradora</h2><p class="muted">${esc(u.email)}</p>
@@ -1200,8 +1214,9 @@ function perfilJugador(m){
   const jById = Object.fromEntries(S.jornadas.map(j => [j.id, j]));
   const hist = S.resultados.filter(r => r.playerId === m.id && jById[r.jornadaId]).sort((a, b) => jornadaKey(jById[b.jornadaId]).localeCompare(jornadaKey(jById[a.jornadaId]))).slice(0, 12);
   h += `<div class="card"><h2>Mis americanas</h2>${hist.length ? hist.map(r => `<div class="list-item"><span>${esc(jLabel(jById[r.jornadaId]))}</span><span>${RES_TXT[r.resultado]} ${r.estado === 'aprobado' ? (cuentaParaRanking(jById[r.jornadaId]) ? (!verTodo() && topOculto(jById[r.jornadaId].circuitoId) ? '' : `<span class="chip mint">+${PTS[r.resultado]}</span>`) : '<span class="chip mint">✓</span>') : '<span class="chip lav">⏳</span>'}</span></div>`).join('') : '<p class="empty">Todavía no has jugado ninguna.</p>'}
-    ${S.isAdmin ? '' : '<button class="btn sec" data-act="logout">Cerrar sesión</button>'}</div>`;
-  return h + cardInstalar() + `<button class="mi" data-act="modal" data-t="priv"><i>🔒</i><span>Privacidad y mis datos<small>Qué se guarda y cómo pedir que se borre</small></span>›</button>`;
+    </div>`;
+  return h + cardInstalar() + `<button class="mi" data-act="modal" data-t="priv"><i>🔒</i><span>Privacidad y mis datos<small>Qué se guarda y cómo pedir que se borre</small></span>›</button>`
+    + (S.isAdmin ? '' : '<button class="btn" style="background:var(--rose);color:var(--rose-strong);font-size:1.1rem;padding:16px;margin-top:6px" data-act="logout">🚪 Cerrar sesión</button>');
 }
 
 /* ===================== PANEL ADMINISTRADORA ===================== */
@@ -1223,6 +1238,32 @@ function renderAdmin(){
   renderAInicio(); renderAAvisos(); renderAAmericanas(); renderAdmJugadores(); renderAMas(); renderAdmCircuitos();
 }
 
+/* ----- Altas ya gestionadas (para que Luz y Charo no aprueben dos veces) ----- */
+const solMias = new Set();
+async function solYaGestionada(s){
+  let existe = true;
+  try { existe = (await getDocFromServer(doc(db, 'solicitudes', s.id))).exists(); } catch (e){ return false; }   // sin conexión: seguimos como antes
+  if (existe) return false;
+  let p = fichaDeAlta(s.id);
+  if (!p) try { const q = await getDocs(query(collection(db, 'players'), where('uid', '==', s.id))); p = q.docs[0]?.data() || null; } catch (e){}
+  solMias.add(s.id);
+  alert(p ? `✅ El alta de ${s.nombre} ya la ha aprobado ${p.altaPor || 'otra admin'}.\n\nNo hace falta hacer nada más.` : `ℹ️ La solicitud de ${s.nombre} ya la ha gestionado otra admin.\n\nNo hace falta hacer nada más.`);
+  return true;
+}
+function fichaDeAlta(uid){ return Object.values(S.players).find(p => p.uid === uid) || null; }
+function avisarSolGestionadas(antes){
+  const ahora = new Set(S.solicitudes.map(x => x.id));
+  antes.filter(x => !ahora.has(x.id) && !solMias.has(x.id)).forEach(x => setTimeout(() => {
+    const p = fichaDeAlta(x.id);
+    toast(p ? `✅ El alta de ${x.nombre} ya la ha aprobado ${p.altaPor || 'otra admin'}` : `ℹ️ La solicitud de ${x.nombre} ya la ha gestionado ${p?.altaPor || 'otra admin'}`, 4500);
+  }, 1500));
+}
+function altasRecientes(dias = 7){
+  const lim = Date.now() - dias * 864e5;
+  return Object.values(S.players).filter(p => p.altaTs && tsMs(p.altaTs) > lim).sort((a, b) => tsMs(b.altaTs) - tsMs(a.altaTs));
+}
+const lineaAlta = p => `${esc(p.nombre)} · alta aprobada por ${esc(p.altaPor || '¿?')} · ${hace(p.altaTs)}`;
+
 /* ----- Inicio administradora ----- */
 function renderAInicio(){
   let h = '';
@@ -1230,6 +1271,7 @@ function renderAInicio(){
   { const cf = conflictosPend(); if (cf.length) h += `<button class="al r" data-act="nav" data-v="a-avisos"><span class="ic">⚠️</span><span class="tx">${cf.length === 1 ? '1 resultado que no cuadra' : cf.length + ' resultados que no cuadran'}<small>${cf.slice(0, 2).map(c => esc(nom(c.a)) + (c.b ? ' + ' + esc(nom(c.b)) : '')).join(' · ')}</small></span><span class="go">›</span></button>`; }
   if (bp.length) h += `<button class="al r" data-act="nav" data-v="a-avisos"><span class="ic">⚠️</span><span class="tx">${bp.length === 1 ? '1 baja sin resolver' : bp.length + ' bajas sin resolver'}<small>${bp.slice(0, 2).map(b => esc(nom(b.playerId)) + (b.tardia ? ' · ⏰ última hora' : '')).join(' · ')}</small></span><span class="go">›</span></button>`;
   if (S.solicitudes.length) h += `<button class="al m" data-act="nav" data-v="a-avisos"><span class="ic">👋</span><span class="tx">${S.solicitudes.length} alta${S.solicitudes.length > 1 ? 's' : ''} pendiente${S.solicitudes.length > 1 ? 's' : ''}<small>${S.solicitudes.slice(0, 2).map(x => esc(x.nombre)).join(' · ')}</small></span><span class="go">›</span></button>`;
+  { const ar = altasRecientes(2); if (ar.length && !S.solicitudes.length) h += `<button class="al l" data-act="nav" data-v="a-avisos" style="background:#e8f7ef;border-color:#9fd8b8"><span class="ic">✅</span><span class="tx">${ar.length === 1 ? 'Alta ya aprobada' : ar.length + ' altas ya aprobadas'}<small>${ar.slice(0, 2).map(lineaAlta).join('<br>')}</small></span><span class="go">›</span></button>`; }
   jornadasOrd().filter(j => j.estado === 'abierta').forEach(j => {
     const pub = new Set(j.listaPub?.ids || []), nuevos = activos(j.id).filter(i => !pub.has(i.id) && S.players[i.id]);
     if (!nuevos.length || (!j.listaPub && activos(j.id).length < 2)) return;
@@ -1271,6 +1313,7 @@ function renderAAvisos(){
         <div class="row" style="margin-top:4px"><button class="btn rose" data-act="buscarSust" data-j="${b.jornadaId}" data-p="${b.playerId}" data-b="${b.id}">🔄 Sustituir</button><button class="btn sec" data-act="bajaVista" data-b="${b.id}">✓ Visto</button></div></div>`; }).join('');
   }
   if (S.solicitudes.length) h += `<div class="sec-t">👋 Altas pendientes (${S.solicitudes.length})</div>` + S.solicitudes.map(cardSolicitud).join('');
+  { const ar = altasRecientes(7); if (ar.length) h += `<div class="sec-t">✅ Altas ya aprobadas (últimos 7 días)</div><div class="card">` + ar.map(p => `<div style="padding:6px 0;border-bottom:1px solid #eee;font-size:1.05rem">✅ <b>${esc(p.nombre)}</b><div class="muted">alta aprobada por <b>${esc(p.altaPor || '¿?')}</b> · ${hace(p.altaTs)}</div></div>`).join('') + `<p class="muted small" style="margin-top:6px">No hace falta hacer nada más.</p></div>`; }
   const ks = Object.keys(pj);
   if (ks.length){
     h += `<div class="sec-t">✅ Resultados por validar</div>` + ks.map(jid => { const j = S.jornadas.find(x => x.id === jid); if (!j) return '';
@@ -2390,7 +2433,7 @@ const A = {
     try { await signInWithEmailAndPassword(auth, $('ad-email').value.trim(), $('ad-pass').value); $('ad-pass').value = ''; S.view = 'a-inicio'; history.replaceState(null, '', location.pathname); }
     catch (e){ toast(errMsg(e)); }
   },
-  async logout(){ await signOut(auth); S.view = 'inicio'; S.draft = null; S.asPid = null; S.modal = null; S.admDet = null; toast('Sesión cerrada'); },
+  async logout(){ await signOut(auth); S.view = 'inicio'; S.perfilPaso = ''; S.draft = null; S.asPid = null; S.modal = null; S.admDet = null; toast('Sesión cerrada'); },
 
   async apuntarme(el){
     const m = me(); if (!m) return;
@@ -2594,24 +2637,29 @@ const A = {
   async aprobarSol(el){
     const s = S.solicitudes.find(x => x.id === el.dataset.id); if (!s) return;
     const merge = el.dataset.merge || '', niv = 2;
+    if (await solYaGestionada(s)) return;
     if (merge && S.players[merge]?.uid && !confirm(`${nom(merge)} ya tenía una cuenta en la app. ¿Sustituirla por esta nueva?`)) return;
     if (!merge && candidatosSol(s).lista.length && !confirm(`Se creará una ficha NUEVA para ${s.nombre}, con 0 puntos.\n¿Seguro que no es nadie de tu lista?`)) return;
     try {
+      if (await solYaGestionada(s)) return;   // por si la otra admin aprobó mientras tanto
+      solMias.add(s.id);
+      const quien = { altaPor: yoAdmin(), altaTs: serverTimestamp() };
       const b = writeBatch(db);
       if (merge){
-        b.update(doc(db, 'players', merge), { uid: s.id, estado: 'activo', ...(s.priv ? { privAcepta: s.ts || serverTimestamp() } : {}) });
+        b.update(doc(db, 'players', merge), { uid: s.id, estado: 'activo', ...quien, ...(s.priv ? { privAcepta: s.ts || serverTimestamp() } : {}) });
         b.set(doc(db, 'privado', merge), { telefono: s.telefono, nivel: S.priv[merge]?.nivel ?? niv }, { merge: true });
       } else {
         const ref = doc(collection(db, 'players'));
-        b.set(ref, { nombre: s.nombre, uid: s.id, estado: 'activo', circuitos: [], creado: serverTimestamp(), ...(s.priv ? { privAcepta: s.ts || serverTimestamp() } : {}) });
+        b.set(ref, { nombre: s.nombre, uid: s.id, estado: 'activo', circuitos: [], creado: serverTimestamp(), ...quien, ...(s.priv ? { privAcepta: s.ts || serverTimestamp() } : {}) });
         b.set(doc(db, 'privado', ref.id), { telefono: s.telefono, nivel: niv });
       }
       b.delete(doc(db, 'solicitudes', s.id));
       await b.commit(); toast(merge ? `✅ ${s.nombre} unido/a a su ficha (${nom(merge)})` : `✅ ${s.nombre} dado/a de alta`, 3500);
-    } catch (e){ toast(errMsg(e)); }
+    } catch (e){ solMias.delete(s.id); toast(errMsg(e)); }
   },
   solBuscar(el){ solBusca[el.dataset.id] = true; renderAAvisos(); setTimeout(() => document.querySelector(`.sol-q[data-id="${el.dataset.id}"]`)?.focus(), 50); },
   async instalar(){ if (!promptInstalar) return; promptInstalar.prompt(); try { await promptInstalar.userChoice; } catch (e){} promptInstalar = null; render(); },
+  perfilPaso: el => { S.perfilPaso = el.dataset.v || ''; renderPerfil(); window.scrollTo(0, 0); },
   backup: () => descargarCopia(),
   waAnimar: el => compartir(msgAnimar(S.jornadas.find(x => x.id === el.dataset.j))),
   async aceptarPriv(){
@@ -2625,7 +2673,7 @@ const A = {
     if (!confirm(ocultar ? '¿Ocultar a los jugadores quién va en el Top 3?\n(Tú lo seguirás viendo todo.)' : '🎉 ¿Desvelar el Top 3? Todos los jugadores verán ya los nombres.')) return;
     try { await updateDoc(doc(db, 'circuitos', c.id), { ocultarTop: ocultar }); toast(ocultar ? '🙈 Top 3 oculto para los jugadores' : '🎉 ¡Top 3 desvelado!', 3500); } catch (e){ toast(errMsg(e)); }
   },
-  async rechazarSol(el){ if (!confirm('¿Rechazar esta solicitud?')) return; try { await deleteDoc(doc(db, 'solicitudes', el.dataset.id)); } catch (e){ toast(errMsg(e)); } },
+  async rechazarSol(el){ const s = S.solicitudes.find(x => x.id === el.dataset.id); if (s && await solYaGestionada(s)) return; if (!confirm('¿Rechazar esta solicitud?')) return; solMias.add(el.dataset.id); try { await deleteDoc(doc(db, 'solicitudes', el.dataset.id)); } catch (e){ toast(errMsg(e)); } },
   async adminNuevoJugador(){
     const nombre = $('nj-nombre').value.trim(); if (nombre.length < 2) return toast('Escribe el nombre');
     const tel = soloDig($('nj-tel').value);
@@ -2760,7 +2808,7 @@ function finNueva(){
 function fsNivel(){ return document.documentElement.classList.contains('fs3') ? 3 : document.documentElement.classList.contains('fs2') ? 2 : 1; }
 function setFs(n){ const h = document.documentElement; h.classList.remove('fs2', 'fs3'); if (n > 1) h.classList.add('fs' + n); $('btn-fs').textContent = n === 3 ? 'A–' : 'A+'; }
 try { setFs(parseInt(localStorage.getItem('fs')) || 1); } catch (e){}
-if (new URLSearchParams(location.search).has('admin')){ $('f-admin').classList.remove('hidden'); S.view = 'perfil'; }
+if (new URLSearchParams(location.search).has('admin')){ S.perfilPaso = 'admin'; S.view = 'perfil'; }
 
 const LISTA_INICIAL = [
   { nombre: "Adolf Sayol", nivel: 2.5 }, { nombre: "Aída R", nivel: 2.0 }, { nombre: "Alba Ll", nivel: 2.3 },
